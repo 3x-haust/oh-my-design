@@ -72,7 +72,12 @@ For a redesign, the product's own imagery carries over. For new work, decide you
 object family that code cannot draw well, recurring across the screens.
 Generated images may ship as assets (`omd imagegen --kind asset`, then cut the background with
 `omd studio asset <candidate> --out public/assets/<name>.png --cut`); logos, UI chrome and per-row data stay code.
-Compose the key screens around the asset so it changes their structure, not their decoration. Render, and look at
+Compose the key screens around the asset so it changes their structure, not their decoration.
+
+For new work, draw the direction before code: two or three comps from the request's real words and your asset
+(`omd imagegen --kind page` for a page, `--kind board` for a multi-screen product), each a different relationship
+between the content and the form, not a different palette. Set them beside the chosen work (`omd studio sheet`), choose
+the one a senior designer would sign, and build toward it in code. A comp never ships as an image. Render, and look at
 your screens beside the chosen work at desktop and mobile (`omd thin shoot <page>`,
 `omd studio sheet --name beside <yours.png> <theirs.png>`, `omd measure`). Subtract. What a template would have put
 there goes first: English or all-caps labels over headings, section numbers, a headline's second line in another colour,
