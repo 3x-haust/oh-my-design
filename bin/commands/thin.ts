@@ -156,12 +156,17 @@ export async function runThin(args: readonly string[]): Promise<never> {
   if (sub === 'check') {
     const targets = parsed._;
     if (targets.length === 0) throw new ThinError(USAGE);
-    const { thinDefects } = await import('../../core/thin/check.ts');
-    const lines: string[] = [];
-    for (const target of targets) lines.push(...(await thinDefects(target)).map(line => `${target}: ${line}`));
-    if (json) await emit({ defects: lines });
-    else console.log(lines.length === 0 ? 'no defects found: no broken layout, no text off the edge, no dead control' : lines.join('\n'));
-    process.exit(lines.length === 0 ? 0 : 1);
+    const { thinCheck } = await import('../../core/thin/check.ts');
+    const defects: string[] = [], tells: string[] = [];
+    for (const target of targets) {
+      const found = await thinCheck(target);
+      defects.push(...found.defects.map(line => `${target}: ${line}`));
+      tells.push(...found.tells.map(line => `${target}: ${line}`));
+    }
+    if (json) await emit({ defects, tells });
+    else console.log([defects.length === 0 ? 'no defects found: no broken layout, no text off the edge, no dead control' : defects.join('\n'),
+      ...(tells.length === 0 ? [] : ['', 'Template tells to subtract (take each out unless this page\'s content needs it):', ...tells])].join('\n'));
+    process.exit(defects.length === 0 ? 0 : 1);
   }
 
   if (sub === 'shoot') {

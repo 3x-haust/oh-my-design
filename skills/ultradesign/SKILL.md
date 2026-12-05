@@ -72,6 +72,13 @@ For a redesign, the product's own imagery carries over. For new work, decide you
 object family that code cannot draw well, recurring across the screens.
 Generated images may ship as assets (`omd imagegen --kind asset`, then cut the background with
 `omd studio asset <candidate> --out public/assets/<name>.png --cut`); logos, UI chrome and per-row data stay code.
+
+New work starts in code only after a drawn direction. Draw two or three comps of the first screen from the request's
+real words and your asset (`omd imagegen --kind page`; `--kind board` for a multi-screen product), each a different
+relationship between the content and the form, not a different palette. Set them beside the chosen work
+(`omd studio sheet --name comps <comp.png>... <theirs.png>`), choose the one a senior designer would sign, and build
+toward it. A comp never ships as an image.
+
 Compose the key screens around the asset so it changes their structure, not their decoration. Render, and look at
 your screens beside the chosen work at desktop and mobile (`omd thin shoot <page>`,
 `omd studio sheet --name beside <yours.png> <theirs.png>`, `omd measure`). Subtract. What a template would have put
@@ -81,9 +88,11 @@ page's content needs it. Korean words stay whole at line ends.
 
 When the screens are done:
 
-1. Capture every key screen, at its final state, with `omd thin shoot <page|url>`; it writes desktop and phone
+1. Run `omd thin check <page|url>` for what nobody intends: broken layout, text off the edge, dead controls. Fix those.
+   It also names the template tells it can measure (a label above a heading, a line explaining one, arrow glyphs on
+   links); take each out unless this page's content needs it.
+2. Capture every key screen, at its final state, with `omd thin shoot <page|url>`; it writes desktop and phone
    captures into this cycle's `result/`. Remove captures there that are not the final result.
-2. Run `omd thin check <page|url>` once, for what nobody intends: broken layout, text off the edge, dead controls.
 3. `omd thin packet`, then ask the cold eye. On Pi: `omd thin eye --run`. On Claude Code or Codex: spawn the
    `oh-my-design:internal-cold-eye` agent (the session's model; never name one) with only the packet folder path, and save its
    answer verbatim with `omd thin eye --record "<answer>"`. Do not explain the work to it.
@@ -95,7 +104,8 @@ When the screens are done:
 ## Rules
 
 - The human decides only whether to go on. Every design choice is yours; never ask which idea, asset or layout.
-- Tools are offered, never required. Use what the work needs, in the order it needs.
+- Tools are offered, never required. Use what the work needs, in the order it needs. The comps of new work are a step
+  of the cycle, not an offered tool.
 - Fonts and images only under free, unrestricted licences: OFL-1.1 fonts with their licence, images the project's
   own, generated for it, drawn in code or CC0.
 - Never open `.omd/thin/archive/`. A new cycle carries the memo, the surviving assets, the chosen reference in

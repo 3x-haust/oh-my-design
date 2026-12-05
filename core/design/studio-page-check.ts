@@ -72,6 +72,8 @@ type RawPage = Readonly<{
   numberRows: readonly string[];
   heads: number;
   sectionHeads: number;
+  arrows: readonly string[];
+  controls: number;
   logos: readonly Readonly<{ x: number; y: number; width: number; height: number; label: string }>[];
 }>;
 
@@ -175,6 +177,24 @@ const measureRawPage = browserCallback((): RawPage => {
     return options.length >= 3 && options.length === [...element.children].filter(visible).length
       && options.every(option => /^\s*[\d,.]+\s*[^\s\d]{0,6}\s*$/.test(option.textContent ?? ''));
   }).map(element => [...element.children].map(child => (child.textContent ?? '').trim()).join(' ').slice(0, 40));
+  // An arrow glyph set in a link's or button's words, or drawn by its ::before/::after content. A control whose only words are the
+  // arrow (a carousel's previous/next) is direction itself and is not counted.
+  const arrowGlyph = /[←↑→↓↖↗↘↙➔➜➝➞⟶]/;
+  const controls = [...document.querySelectorAll('a, button, [role="button"]')].filter(visible).filter(outside);
+  const arrows = controls.flatMap(element => {
+    const words = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const drawn = ['::before', '::after'].map(pseudo => getComputedStyle(element, pseudo).content).find(content => arrowGlyph.test(content));
+    if (words.replace(new RegExp(arrowGlyph.source, 'g'), '').trim() === '' && drawn === undefined) return [];
+    if (arrowGlyph.test(words)) return [words.slice(0, 40)];
+    if (drawn !== undefined) return [`${words.slice(0, 32)} ${drawn.replace(/^"|"$/g, '')}`.trim()];
+    // The same arrow drawn as a small icon after a link's words: a run that loses the glyph tends to swap in a 16px svg. A
+    // button's trailing icon names its action (copy, close) and is not counted.
+    const icon = element.matches('a[href]') ? element.lastElementChild : null;
+    if (icon === null || words === '' || !['svg', 'img'].includes(icon.tagName.toLowerCase()) || (icon.textContent ?? '').trim() !== '') return [];
+    const box = icon.getBoundingClientRect(), range = document.createRange();
+    range.selectNodeContents(element);
+    return box.width > 0 && box.width <= 24 && box.height <= 24 && box.left >= range.getBoundingClientRect().left + 8 ? [`${words.slice(0, 32)} [icon]`] : [];
+  });
   const logos = [...document.querySelectorAll('header img, nav img, header svg, nav svg, body > * img')].filter(visible).filter(outside).filter(element => {
     const box = element.getBoundingClientRect();
     return box.top + scrollY < 160 && box.width >= 40 && box.width <= 420 && box.height >= 14 && box.width >= box.height * 1.5;
@@ -185,7 +205,7 @@ const measureRawPage = browserCallback((): RawPage => {
   return { overflow, offEdge: [...new Set(offEdge)].slice(0, 6), lowContrast: lowContrast.slice(0, 6), headingSizes,
     buttonStyles: [...byBackground.entries()].map(([background, styles]) => ({ background, styles: [...styles] })).filter(item => item.styles.length > 1),
     weights: [...weightExamples.entries()].map(([weight, example]) => ({ weight, example })), eyebrows: [...new Set(eyebrows)].slice(0, 60),
-    sublines: [...new Set(sublines)].slice(0, 60), heads: heads.length, sectionHeads: sectionHeads.length, heroSize, bodySize, numberRows: [...new Set(numberRows)].slice(0, 4), logos };
+    sublines: [...new Set(sublines)].slice(0, 60), heads: heads.length, sectionHeads: sectionHeads.length, arrows: [...new Set(arrows)].slice(0, 12), controls: controls.length, heroSize, bodySize, numberRows: [...new Set(numberRows)].slice(0, 4), logos };
 });
 
 /** A logo file that carries its own flat panel: its corners are one neutral colour that differs from the page around it. */
@@ -223,6 +243,7 @@ export function rawPageFindings(viewport: 'desktop' | 'mobile', raw: RawPage, bo
   if (viewport === 'desktop' && raw.heroSize !== null && raw.bodySize !== null && raw.heroSize < raw.bodySize * 3.5) {
     add('convention', 'hero-scale', `the headline is ${raw.heroSize}px against ${raw.bodySize}px body text (${(raw.heroSize / raw.bodySize).toFixed(1)}x): the first screen hooks with one thing far larger than the rest`);
   }
+  if (raw.arrows.length > 0) add('convention', 'link-arrows', `arrow glyphs on links or buttons ${raw.arrows.slice(0, 4).map(text => `"${text}"`).join(', ')}: the words say where it goes`, raw.arrows.length, raw.controls);
   if (raw.numberRows.length > 0) add('convention', 'quantity-slider', `a quantity is chosen from a row of buttons ${raw.numberRows.slice(0, 2).map(text => `"${text}"`).join(', ')}: a slider reads as an amount`);
   return findings;
 }
@@ -295,10 +316,10 @@ export function heldFindings(findings: readonly PageFinding[], deviations: reado
   });
 }
 
-export function findingLines(findings: readonly PageFinding[]): readonly string[] {
+export function findingLines(findings: readonly PageFinding[], conventionLabel = 'convention'): readonly string[] {
   const seen = new Set<string>();
   return findings.flatMap(finding => {
-    const line = `${finding.tier === 'defect' ? 'defect' : 'convention'} [${finding.id}] ${finding.viewport}: ${finding.message}`;
+    const line = `${finding.tier === 'defect' ? 'defect' : conventionLabel} [${finding.id}] ${finding.viewport}: ${finding.message}`;
     if (seen.has(`${finding.id}|${finding.message}`)) return [];
     seen.add(`${finding.id}|${finding.message}`);
     return [line];
