@@ -186,7 +186,13 @@ const measureRawPage = browserCallback((): RawPage => {
     const drawn = ['::before', '::after'].map(pseudo => getComputedStyle(element, pseudo).content).find(content => arrowGlyph.test(content));
     if (words.replace(new RegExp(arrowGlyph.source, 'g'), '').trim() === '' && drawn === undefined) return [];
     if (arrowGlyph.test(words)) return [words.slice(0, 40)];
-    return drawn === undefined ? [] : [`${words.slice(0, 32)} ${drawn.replace(/^"|"$/g, '')}`.trim()];
+    if (drawn !== undefined) return [`${words.slice(0, 32)} ${drawn.replace(/^"|"$/g, '')}`.trim()];
+    // The same arrow drawn as a small icon after the words: a run that loses the glyph tends to swap in a 16px svg.
+    const icon = element.lastElementChild;
+    if (icon === null || words === '' || !['svg', 'img'].includes(icon.tagName.toLowerCase()) || (icon.textContent ?? '').trim() !== '') return [];
+    const box = icon.getBoundingClientRect(), range = document.createRange();
+    range.selectNodeContents(element);
+    return box.width > 0 && box.width <= 24 && box.height <= 24 && box.left >= range.getBoundingClientRect().left + 8 ? [`${words.slice(0, 32)} [icon]`] : [];
   });
   const logos = [...document.querySelectorAll('header img, nav img, header svg, nav svg, body > * img')].filter(visible).filter(outside).filter(element => {
     const box = element.getBoundingClientRect();

@@ -24,14 +24,16 @@ test('the thin check names template tells apart from defects and passes a page w
   writeFileSync(tells, `<!doctype html><html><head><style>.more::after { content: "→"; }</style></head><body>
     <h1 style="font-size:72px">Field notes</h1>
     <a href="/start">Start reading →</a> <a href="/archive" class="more">Archive</a>
+    <a href="/gh">GitHub <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 10 10 2" stroke="#000"/></svg></a>
     <button aria-label="Next slide" onclick="this.dataset.on = 1">→</button></body></html>`);
   const found = await thinCheck(tells);
   assert.deepEqual(found.defects, []);
   assert.equal(found.tells.length, 1);
-  assert.match(found.tells[0]!, /^tell \[link-arrows\] desktop: arrow glyphs on links or buttons "Start reading →", "Archive →"/);
+  assert.match(found.tells[0]!, /^tell \[link-arrows\] desktop: arrow glyphs on links or buttons "Start reading →", "Archive →", "GitHub \[icon\]"/);
 
   const plain = join(root, 'plain.html');
   writeFileSync(plain, `<!doctype html><html><body><h1 style="font-size:72px">Field notes</h1>
-    <p>Seoul → Busan in one afternoon.</p><a href="/start">Start reading</a></body></html>`);
+    <p>Seoul → Busan in one afternoon.</p><a href="/start">Start reading</a>
+    <a href="/"><svg width="20" height="20"><circle cx="10" cy="10" r="8"/></svg></a></body></html>`);
   assert.deepEqual(await thinCheck(plain), { defects: [], tells: [] });
 });
