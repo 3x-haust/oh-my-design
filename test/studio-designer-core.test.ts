@@ -112,7 +112,7 @@ test('a system file carries jobs and deviations, and refuses a deviation without
 
 const raw = (over: Partial<Parameters<typeof rawPageFindings>[1]> = {}): Parameters<typeof rawPageFindings>[1] => ({
   overflow: 0, offEdge: [], lowContrast: [], headingSizes: [48], buttonStyles: [], weights: [{ weight: 400, example: 'Body' }, { weight: 600, example: 'Head' }],
-  eyebrows: [], sublines: [], heroSize: 88, bodySize: 16, numberRows: [], logos: [], heads: 6, sectionHeads: 5, ...over });
+  eyebrows: [], sublines: [], heroSize: 88, bodySize: 16, numberRows: [], logos: [], heads: 6, sectionHeads: 5, arrows: [], controls: 8, ...over });
 const ids = (findings: readonly PageFinding[]) => findings.map(item => `${item.tier}:${item.id}`);
 
 test('each page check names its problem and stays quiet on a page without it', () => {
@@ -130,6 +130,9 @@ test('each page check names its problem and stays quiet on a page without it', (
   // A phone's headline is small by nature; scale is read at desktop.
   assert.deepEqual(ids(rawPageFindings('mobile', raw({ heroSize: 40 }), [])), []);
   assert.deepEqual(ids(rawPageFindings('desktop', raw({ numberRows: ['10 20 50 100'] }), [])), ['convention:quantity-slider']);
+  const arrowed = rawPageFindings('desktop', raw({ arrows: ['Get started →', 'Read the docs ↗'] }), []);
+  assert.deepEqual(ids(arrowed), ['convention:link-arrows']);
+  assert.deepEqual([arrowed[0]!.count, arrowed[0]!.of], [2, 8]);
   assert.deepEqual(ids(rawPageFindings('desktop', raw({ headingSizes: [56, 40, 28] }), [])), ['convention:heading-steps']);
   assert.deepEqual(ids(rawPageFindings('desktop', raw({ headingSizes: [56, 40] }), [])), []);
   assert.deepEqual(ids(rawPageFindings('desktop', raw({ buttonStyles: [{ background: 'rgb(0, 0, 0)', styles: ['8px radius, 16px/500', '999px radius, 16px/500'] }] }), [])), ['convention:button-anatomy']);

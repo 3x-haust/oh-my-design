@@ -81,9 +81,11 @@ page's content needs it. Korean words stay whole at line ends.
 
 When the screens are done:
 
-1. Capture every key screen, at its final state, with `omd thin shoot <page|url>`; it writes desktop and phone
+1. Run `omd thin check <page|url>` for what nobody intends: broken layout, text off the edge, dead controls. Fix those.
+   It also names the template tells it can measure (a label above a heading, a line explaining one, arrow glyphs on
+   links); take each out unless this page's content needs it.
+2. Capture every key screen, at its final state, with `omd thin shoot <page|url>`; it writes desktop and phone
    captures into this cycle's `result/`. Remove captures there that are not the final result.
-2. Run `omd thin check <page|url>` once, for what nobody intends: broken layout, text off the edge, dead controls.
 3. `omd thin packet`, then ask the cold eye. On Pi: `omd thin eye --run`. On Claude Code or Codex: spawn the
    `omd-internal-cold-eye` agent (the session's model; never name one) with only the packet folder path, and save its
    answer verbatim with `omd thin eye --record "<answer>"`. Do not explain the work to it.
