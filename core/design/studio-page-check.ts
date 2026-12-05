@@ -187,8 +187,9 @@ const measureRawPage = browserCallback((): RawPage => {
     if (words.replace(new RegExp(arrowGlyph.source, 'g'), '').trim() === '' && drawn === undefined) return [];
     if (arrowGlyph.test(words)) return [words.slice(0, 40)];
     if (drawn !== undefined) return [`${words.slice(0, 32)} ${drawn.replace(/^"|"$/g, '')}`.trim()];
-    // The same arrow drawn as a small icon after the words: a run that loses the glyph tends to swap in a 16px svg.
-    const icon = element.lastElementChild;
+    // The same arrow drawn as a small icon after a link's words: a run that loses the glyph tends to swap in a 16px svg. A
+    // button's trailing icon names its action (copy, close) and is not counted.
+    const icon = element.matches('a[href]') ? element.lastElementChild : null;
     if (icon === null || words === '' || !['svg', 'img'].includes(icon.tagName.toLowerCase()) || (icon.textContent ?? '').trim() !== '') return [];
     const box = icon.getBoundingClientRect(), range = document.createRange();
     range.selectNodeContents(element);

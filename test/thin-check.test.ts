@@ -34,6 +34,7 @@ test('the thin check names template tells apart from defects and passes a page w
   const plain = join(root, 'plain.html');
   writeFileSync(plain, `<!doctype html><html><body><h1 style="font-size:72px">Field notes</h1>
     <p>Seoul → Busan in one afternoon.</p><a href="/start">Start reading</a>
-    <a href="/"><svg width="20" height="20"><circle cx="10" cy="10" r="8"/></svg></a></body></html>`);
+    <a href="/"><svg width="20" height="20"><circle cx="10" cy="10" r="8"/></svg></a>
+    <button onclick="this.dataset.copied = 1">Copy <svg width="14" height="14"><rect width="10" height="10"/></svg></button></body></html>`);
   assert.deepEqual(await thinCheck(plain), { defects: [], tells: [] });
 });
