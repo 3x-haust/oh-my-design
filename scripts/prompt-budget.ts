@@ -9,7 +9,7 @@ export const AGENT_PROMPT_BUDGETS: Readonly<Record<string, number>> = {
 };
 /** The one user-facing skill holds the whole loop and its cycle, in about two pages. */
 export const SKILL_PROMPT_BUDGETS: Readonly<Record<string, number>> = {
-  ultradesign: 2000,
+  ultradesign: 2200,
 };
 export const estimatedTokens = (source: string): number => Math.ceil((source.trim().match(/\S+/gu)?.length ?? 0) * 1.35);
 export function promptBudget(sourceRoot = PROFILE_SOURCE_ROOT) {

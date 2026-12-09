@@ -53,7 +53,8 @@ async function cmdStudioCheck(opts: Opts): Promise<never> {
   const sections = observations.find(item => item.viewport === 'desktop')?.sections ?? [];
   const rhythm = sectionRhythm(studioReferenceSections(root), sections);
   const template = repeatedTemplate(sections);
-  const findings = heldFindings([...await observePageFindings(page),
+  // systemDriftFailures already names arrow glyphs against the system, so the page check's link-arrows would say it twice.
+  const findings = heldFindings([...(await observePageFindings(page)).filter(finding => finding.id !== 'link-arrows'),
     ...(template === null ? [] : [{ tier: 'convention' as const, id: 'varied-sections', viewport: 'desktop' as const, message: template }])], deviations);
   const defects = findingLines(findings.filter(finding => finding.tier === 'defect'));
   const conventions = findingLines(findings.filter(finding => finding.tier === 'convention'));

@@ -74,9 +74,18 @@ export async function deadControls(target: string): Promise<string[]> {
   }
 }
 
-export async function thinDefects(target: string): Promise<string[]> {
-  const findings = (await observePageFindings(target)).filter(finding => finding.tier === 'defect');
+/**
+ * The template tells the page check can measure, which a cycle subtracts before it is shown: a small label above a heading, an
+ * explanatory line under one, arrow glyphs on links. They are named, not enforced; one stays when this page's content needs it.
+ */
+export const THIN_TELLS: readonly string[] = ['eyebrow-label', 'heading-subline', 'link-arrows'];
+
+export async function thinCheck(target: string): Promise<{ defects: string[]; tells: string[] }> {
+  const findings = await observePageFindings(target);
   const dead = await deadControls(target);
-  return [...findingLines(findings),
-    ...(dead.length === 0 ? [] : [`defect [dead-control] desktop: clicking these changed nothing (no page change, request, navigation or scroll): ${dead.map(label => `"${label}"`).join(', ')}`])];
+  return {
+    defects: [...findingLines(findings.filter(finding => finding.tier === 'defect')),
+      ...(dead.length === 0 ? [] : [`defect [dead-control] desktop: clicking these changed nothing (no page change, request, navigation or scroll): ${dead.map(label => `"${label}"`).join(', ')}`])],
+    tells: [...findingLines(findings.filter(finding => finding.tier === 'convention' && THIN_TELLS.includes(finding.id)), 'tell')],
+  };
 }
