@@ -1,0 +1,39 @@
+{
+  "id": "oh-my-design",
+  "name": "Oh My Design",
+  "mount": "/oh-my-design",
+  "order": 50,
+  "color": { "light": "#f4f2ed", "dark": "#121110" },
+  "icon": { "svg": "icon.svg", "png32": "icon-32.png", "touch": "icon-180.png" },
+  "card": {
+    "line": ["사람처럼 디자인하는 AI예요.", "AI that designs like a human."],
+    "rest": ["한 줄로 요청하면 만들고, 맥락 없는 바깥 눈에게 보인 뒤 멈춰서 보여 줘요.", "Ask in one line. It makes the work, has a cold outside eye look at it, and stops to show you."],
+    "status": ["npm에 있어요", "On npm"],
+    "shot": { "light": "card-light.webp", "dark": "card-dark.webp", "width": 1080, "height": 700 },
+    "stage": {
+      "light": "radial-gradient(90% 80% at 100% 0%, rgb(214 58 31 / 0.1) 0%, transparent 60%), linear-gradient(170deg, #f6f4ef, #ebe7df)",
+      "dark": "radial-gradient(90% 80% at 100% 0%, rgb(255 106 76 / 0.13) 0%, transparent 60%), linear-gradient(170deg, #1d1b19, #141312)"
+    }
+  },
+  "links": [],
+  "pages": [
+    {
+      "path": "",
+      "title": ["Oh My Design: 사람처럼 디자인하는 AI", "Oh My Design: AI that designs like a human"],
+      "description": [
+        "한 줄로 요청하면 새 마케팅 페이지, 여러 화면짜리 제품, 리디자인을 만들고, 맥락 없는 바깥 눈에게 보인 뒤 멈춰서 보여 줘요. Codex, Claude Code, Pi에서 돌아가요.",
+        "Ask in one line for a marketing page, a multi-screen product or a redesign. It makes the work, has a cold outside eye look at it, and stops to show you. Runs in Codex, Claude Code and Pi."
+      ],
+      "image": "og/home.png",
+      "imageAlt": ["Oh My Design: 사람처럼 디자인하는 AI", "Oh My Design: AI that designs like a human"],
+      "schema": {
+        "@type": "SoftwareApplication",
+        "name": "Oh My Design",
+        "applicationCategory": "DeveloperApplication",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+        "license": "https://opensource.org/license/mit",
+        "codeRepository": "https://github.com/3x-haust/oh-my-design"
+      }
+    }
+  ]
+}
