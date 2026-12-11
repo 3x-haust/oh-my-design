@@ -68,30 +68,25 @@ export function CommandBox({ id }: { id: string }) {
 
 const Box = styled.div`
   width: 100%;
-  max-width: 560px;
   text-align: left;
-  border-radius: 16px;
-  background: var(--code);
-  color: var(--code-ink);
-  padding: 6px;
+  border: 1px solid var(--rule);
+  background: var(--sheet);
 
-  .hosts { display: flex; gap: 2px; padding: 2px; }
-  .hosts button { position: relative; border: 0; background: none; color: var(--code-ink-2); font: 500 13.5px/1 var(--font); padding: 9px 13px; border-radius: 10px; cursor: pointer; transition: color 0.15s; }
-  .hosts button:hover, .hosts button[aria-selected="true"] { color: var(--code-ink); }
-  .hosts .on { position: absolute; inset: 0; border-radius: 10px; background: rgb(255 255 255 / 0.09); }
+  .hosts { display: flex; border-bottom: 1px solid var(--line-2); }
+  .hosts button { position: relative; flex: 1; border: 0; background: none; color: var(--ink-3); font: 500 13px/1 var(--font); padding: 11px 8px; cursor: pointer; transition: color 0.15s; }
+  .hosts button + button { border-left: 1px solid var(--line); }
+  .hosts button:hover, .hosts button[aria-selected="true"] { color: var(--ink); }
+  .hosts .on { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); }
   .hosts .label { position: relative; }
 
-  .line { display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 16px 10px 16px 16px; border-radius: 11px; background: rgb(255 255 255 / 0.04); min-height: 62px; }
-  code { flex: 1; min-width: 0; font: 500 16px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ph { color: var(--code-ink-2); white-space: nowrap; }
-  .copy { flex: none; border: 0; border-radius: 9px; padding: 0 14px; height: 32px; background: rgb(255 255 255 / 0.1); color: var(--code-ink); font: 600 13px/1 var(--font); cursor: pointer; transition: background 0.15s; }
-  .copy:hover { background: rgb(255 255 255 / 0.16); }
+  .line { display: flex; align-items: center; gap: 10px; padding: 16px 10px 16px 14px; min-height: 60px; }
+  code { flex: 1; min-width: 0; font: 500 15px/1.45 var(--mono); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ph { color: var(--ink-3); white-space: nowrap; }
+  .copy { flex: none; border: 1px solid var(--line-2); padding: 0 11px; height: 30px; background: none; color: var(--ink); font: 600 12.5px/1 var(--font); cursor: pointer; transition: background 0.15s; }
+  .copy:hover { background: var(--paper-2); }
 
   @media (max-width: 640px) {
-    .line { padding: 14px 8px 14px 12px; gap: 8px; }
     code { font-size: 13px; white-space: normal; }
-    .copy { padding: 0 11px; }
-    .hosts button { padding: 9px 10px; font-size: 13px; }
   }
 `;
 
@@ -159,20 +154,20 @@ export function InstallTabs() {
 }
 
 const Tabs = styled.div`
-  .tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; border-bottom: 1px solid var(--line); }
-  .tabs button { position: relative; border: 0; background: none; padding: 0 0 13px; color: var(--ink-3); font: 500 15px/1.3 var(--font); cursor: pointer; transition: color 0.15s; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; border-bottom: 1px solid var(--line-2); }
+  .tabs button { position: relative; border: 0; background: none; padding: 0 0 12px; color: var(--ink-3); font: 400 16px/1.3 var(--serif); cursor: pointer; transition: color 0.15s; }
   .tabs button:hover { color: var(--ink-2); }
   .tabs button[aria-selected="true"] { color: var(--ink); }
-  .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; background: var(--ink); }
+  .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); }
 
-  .code { position: relative; margin-top: 22px; border-radius: 16px; background: var(--code); color: var(--code-ink); min-height: 150px; }
-  pre { margin: 0; padding: 26px 96px 26px 26px; font: 500 15px/1.9 var(--mono); white-space: pre; overflow-x: auto; }
-  .prompt { display: inline-block; width: 1.6em; color: var(--code-ink-2); user-select: none; }
-  .copy { position: absolute; top: 18px; right: 18px; border: 0; border-radius: 9px; padding: 0 14px; height: 32px; background: rgb(255 255 255 / 0.1); color: var(--code-ink); font: 600 13px/1 var(--font); cursor: pointer; }
-  .copy:hover { background: rgb(255 255 255 / 0.16); }
+  .code { position: relative; margin-top: 20px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); min-height: 140px; }
+  pre { margin: 0; padding: 24px 96px 24px 22px; font: 500 14.5px/1.9 var(--mono); white-space: pre; overflow-x: auto; }
+  .prompt { display: inline-block; width: 1.6em; color: var(--ink-3); user-select: none; }
+  .copy { position: absolute; top: 16px; right: 16px; border: 1px solid var(--line-2); padding: 0 12px; height: 30px; background: var(--sheet); color: var(--ink); font: 600 12.5px/1 var(--font); cursor: pointer; }
+  .copy:hover { background: var(--paper-2); }
 
   @media (max-width: 640px) {
-    pre { padding: 20px 18px 64px; font-size: 12.5px; }
-    .copy { top: auto; bottom: 14px; right: 14px; }
+    pre { padding: 18px 16px 60px; font-size: 12.5px; }
+    .copy { top: auto; bottom: 12px; right: 12px; }
   }
 `;

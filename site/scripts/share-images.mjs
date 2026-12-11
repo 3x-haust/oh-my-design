@@ -10,6 +10,7 @@ const live = process.env.SITE_URL || "http://localhost:4180";
 
 const font = `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Apple SD Gothic Neo', 'Pretendard', system-ui, sans-serif`;
 const mono = `ui-monospace, 'SF Mono', Menlo, monospace`;
+const serif = `ui-serif, 'New York', Georgia, 'AppleMyungjo', serif`;
 const base = `*{margin:0;box-sizing:border-box}html,body{width:100%;height:100%}body{font-family:${font};-webkit-font-smoothing:antialiased}`;
 const mark = (ink, pen, size) =>
   `<svg viewBox="0 0 64 64" width="${size}" height="${size}"><circle cx="32" cy="33" r="6.5" fill="${ink}"/><path d="M47 14 C36 7 15 10 9 24 C3 38 14 52 32 53 C50 54 60 43 57 29 C55 18 43 12 27 15" fill="none" stroke="${pen}" stroke-width="5" stroke-linecap="round"/></svg>`;
@@ -21,19 +22,15 @@ const jobs = [
     "public/og/home.png",
     1200,
     630,
-    `<body style="background:#f4f2ed;color:#171614;padding:72px 80px;display:flex;flex-direction:column;justify-content:space-between">
-      <div style="display:flex;align-items:center;gap:14px">${mark("#171614", "#d63a1f", 52)}<b style="font-size:32px;letter-spacing:-0.02em">Oh My Design</b></div>
-      <div>
-        <p style="font-size:76px;font-weight:750;letter-spacing:-0.045em;line-height:1.08">AI가 만든 티,<br>이제 안 나요.</p>
-        <p style="margin-top:30px;display:inline-flex;align-items:center;gap:14px;padding:16px 22px;border-radius:14px;background:#1c1b19;color:#eeece6;font:500 24px ${mono}">/oh-my-design:ultradesign <span style="color:#8f8b83">&lt;요청&gt;</span></p>
+    `<body style="background:#f2ede2;color:#1b1915;padding:34px 64px 0">
+      <div style="display:flex;justify-content:space-between;font:500 17px ${font};color:#4f4a40;padding-bottom:10px;border-bottom:1px solid #1b1915"><span>Claude Code · Codex · Pi</span><span style="color:#d0361c">고친 자국</span></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 0 10px;font:600 76px/1 ${serif};letter-spacing:-0.025em">${mark("#1b1915", "#d0361c", 52)}Oh My Design</div>
+      <div style="height:6px;border-top:3px solid #1b1915;border-bottom:1px solid #1b1915"></div>
+      <div style="position:relative;padding-top:44px">
+        <p style="font:400 92px/1.14 ${serif};letter-spacing:-0.03em;text-decoration:underline dotted #d0361c;text-decoration-thickness:5px;text-underline-offset:14px">AI가 만든 티,<br>이제 안 나요.</p>
+        <p style="position:absolute;right:0;top:56px;font:italic 400 30px ${serif};color:#d0361c">그대로 둬요</p>
       </div>
-      <div style="position:absolute;right:-40px;top:150px;width:520px;height:340px;border-radius:18px;background:#fdfcf9;box-shadow:0 0 0 1px rgb(23 22 20 / .07),0 30px 60px -30px rgb(40 30 20 / .35);padding:56px 48px">
-        <p style="position:relative;display:inline-block;font-size:15px;font-weight:700;letter-spacing:.22em;color:#6b5cf6">NEW · FEATURES
-          <svg style="position:absolute;left:-18px;top:-12px;width:calc(100% + 36px);height:calc(100% + 24px);overflow:visible" viewBox="0 0 100 48" preserveAspectRatio="none"><path d="M78 6 C60 -2 18 0 6 14 C-4 26 10 42 44 44 C78 46 100 34 96 20 C93 9 74 3 50 4" fill="none" stroke="#d63a1f" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-        </p>
-        <p style="margin-top:18px;font-size:46px;font-weight:800;letter-spacing:-0.04em;line-height:1.06">Design faster.<br><span style="background:linear-gradient(90deg,#6b5cf6,#e256b9);-webkit-background-clip:text;color:transparent">Ship smarter.</span></p>
-        <p style="margin-top:34px;font-size:22px;font-weight:650;color:#d63a1f;letter-spacing:-0.02em">AI 티: 제목 위 대문자 라벨</p>
-      </div>
+      <div style="display:flex;align-items:baseline;gap:22px;margin-top:40px;padding-top:22px;border-top:1px solid rgb(27 25 21 / .3);font:400 30px ${serif};color:#8a8376"><span style="text-decoration:line-through #d0361c;text-decoration-thickness:3px">혁신적인 AI 디자인을 경험해 보세요.</span><span style="font-style:italic;font-size:26px;color:#d0361c">광고 문구는 빼요</span></div>
     </body>`,
   ],
 ];

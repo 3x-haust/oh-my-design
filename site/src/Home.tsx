@@ -1,15 +1,20 @@
 import { motion } from "motion/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import styled, { createGlobalStyle, useTheme } from "styled-components";
 
 import { fonts, Link, motionPresets, SiteFooter, usePrefs, useRoute } from "@axolotl/kit";
 
 import { CommandBox, InstallTabs } from "./commands";
-import { omd, omdCss } from "./design";
-import { GITHUB, Marked, NPM, useL, Wordmark } from "./pen";
-import { CycleSheet, DraftSheet, StopReport } from "./sheets";
+import { omd } from "./design";
+import { GITHUB, Mark, Marked, NPM, PenNote, PenStroke, useL, Wordmark } from "./pen";
+import { Root } from "./style";
+import { CycleSheet, StopReport } from "./sheets";
 
 const { enter, rise, item } = motionPresets;
+
+function useToday(lang: "ko" | "en") {
+  return new Intl.DateTimeFormat(lang === "ko" ? "ko-KR" : "en-US", { year: "numeric", month: "long", day: "numeric", weekday: "long" }).format(new Date());
+}
 
 export function OmdHome() {
   const scheme = useTheme().scheme;
@@ -17,6 +22,8 @@ export function OmdHome() {
   const setLang = usePrefs((s) => s.setLang);
   const L = useL();
   const other = lang === "ko" ? "en" : "ko";
+  const [pen, setPen] = useState(true);
+  const today = useToday(lang);
 
   useEffect(() => {
     const hash = useRoute.getState().hash;
@@ -24,95 +31,133 @@ export function OmdHome() {
   }, []);
 
   return (
-    <Root data-scheme={scheme} data-lang={lang}>
+    <Root data-scheme={scheme} data-lang={lang} data-pen={pen ? "on" : "off"}>
       <PageStyle $scheme={scheme} $lang={lang} />
       <Link className="skip" href="#main">
         {L("본문 바로가기", "Skip to content")}
       </Link>
-      <header className="top">
-        <div className="top-in">
-          <Link className="brand" href="/oh-my-design" aria-label="Oh My Design">
-            <Wordmark />
-          </Link>
-          <nav className="nav" aria-label={L("사이트", "Site")}>
-            <Link className="nav-hide" href="/oh-my-design#how">
-              {L("만드는 순서", "How it works")}
-            </Link>
-            <Link href="/oh-my-design#install">{L("설치", "Install")}</Link>
-            <a href={GITHUB}>GitHub</a>
+
+      <header className="paper mast">
+        <div className="mast-top">
+          <span className="mast-date">{today}</span>
+          <span className="mast-mid">{L("Claude Code · Codex · Pi에서 써요", "For Claude Code, Codex and Pi")}</span>
+          <span className="mast-tools">
+            <button type="button" className="pen-toggle" aria-pressed={pen} onClick={() => setPen((v) => !v)}>
+              <i aria-hidden="true" />
+              {L("고친 자국", "Edit marks")}
+            </button>
             <button type="button" className="lang" lang={other} onClick={() => setLang(other)}>
               {lang === "ko" ? "EN" : "한국어"}
             </button>
-          </nav>
+          </span>
         </div>
+        <Link className="nameplate" href="/oh-my-design" aria-label="Oh My Design">
+          <Mark className="nameplate-mark" />
+          Oh My Design
+        </Link>
+        <div className="mast-rule" />
+        <nav className="mast-nav" aria-label={L("사이트", "Site")}>
+          <Link href="/oh-my-design#how">{L("만드는 순서", "How it works")}</Link>
+          <Link href="/oh-my-design#stop">{L("멈추면", "When it stops")}</Link>
+          <Link className="nav-hide" href="/oh-my-design#fresh">{L("새 대화", "Fresh chat")}</Link>
+          <Link className="nav-hide" href="/oh-my-design#cut">{L("빼는 것", "What goes")}</Link>
+          <Link href="/oh-my-design#install">{L("설치", "Install")}</Link>
+          <a href={GITHUB}>GitHub</a>
+        </nav>
       </header>
 
       <main id="main">
-        <section className="hero">
-          <div className="hero-copy">
-            <motion.h1 {...enter(0)}>{L<ReactNode>(<>AI가 만든 티,<br />이제 안 나요.</>, "Your pages stop looking AI-made.")}</motion.h1>
-            <motion.p className="lede" {...enter(1)}>
-              {L(
-                "Oh My Design은 Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요. 요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
-                "Oh My Design is a design command for Claude Code, Codex and Pi. Write one line. It builds the screens, has a reviewer who has never seen them take a look, and stops for you.",
+        <section className="paper front">
+          <div className="lead">
+            <motion.h1 {...enter(0)}>
+              {L<ReactNode>(
+                <>
+                  AI가 만든 티,
+                  <br />
+                  이제 안 나요.
+                </>,
+                "Your pages stop looking AI-made.",
               )}
+            </motion.h1>
+            <PenNote className="stet" delay={0.6}>
+              {L("그대로 둬요", "stet")}
+            </PenNote>
+            <motion.p className="deck" {...enter(1)}>
+              <span className="x">
+                <Marked shape="strike" delay={0.9}>
+                  {L("혁신적인 AI 디자인을 경험해 보세요.", "Experience AI-powered design.")}
+                </Marked>
+                <PenNote className="deck-note" delay={1.3}>
+                  {L("광고 문구는 빼요", "cut the ad copy")}
+                </PenNote>
+              </span>
+              <span className="deck-real">
+                {L("Oh My Design은 Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요.", "Oh My Design is a design command for Claude Code, Codex and Pi.")}
+              </span>
             </motion.p>
-            <motion.div className="hero-cmd" {...enter(2)}>
-              <CommandBox id="hero" />
-              <p className="hint">
-                {L("치는 건 이 줄 하나예요.", "This line is all you type.")}
+            <motion.div className="cols" {...enter(2)}>
+              <p className="drop">
+                {L(
+                  "요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
+                  "Write one line. It builds the screens, has a reviewer who has never seen them take a look, and stops for you.",
+                )}
               </p>
-            </motion.div>
-            <motion.div className="hero-links" {...enter(3)}>
-              <Link className="btn btn-ink" href="/oh-my-design#install">
-                {L("설치하기", "Install")}
-              </Link>
-              <a className="btn" href={GITHUB}>
-                {L("GitHub에서 보기", "View on GitHub")}
-              </a>
+              <p>{L("평범하게 나오면 붙잡고 다듬지 않아요. 버리고 처음부터 다시 짜요.", "If it comes out ordinary, it doesn't polish it. It throws it away and starts over.")}</p>
+              <p>{L("디자인은 전부 Oh My Design이 정해요. 고를 건 계속할지 하나예요.", "Every design call is its own. Yours is only whether to keep going.")}</p>
             </motion.div>
           </div>
-          <motion.div className="hero-sheet" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}>
-            <DraftSheet />
-          </motion.div>
+
+          <motion.aside className="rail" {...enter(3)}>
+            <p className="rail-head">{L("치는 건 이 줄 하나예요.", "This line is all you type.")}</p>
+            <CommandBox id="hero" />
+            <div className="actions">
+              <Link className="btn" href="/oh-my-design#install">
+                {L("설치하기", "Install")}
+                <span className="x">
+                  {" "}
+                  <Marked shape="cross" delay={1.6}>
+                    →
+                  </Marked>
+                </span>
+              </Link>
+              <a className="textlink" href={GITHUB}>
+                {L("GitHub에서 보기", "View on GitHub")}
+              </a>
+            </div>
+            <blockquote className="pull">
+              <p>{L("지난번보다 나빠졌으면 지난번 결과로 되돌려 놔요.", "If a new try came out worse, it puts the last one back.")}</p>
+            </blockquote>
+          </motion.aside>
         </section>
 
-        <Section id="how">
-          <motion.div className="head" {...rise}>
-            <h2>{L("디자이너가 일하는 순서 그대로 해요.", "It works the way a designer does.")}</h2>
-            <p>
-              {L(
-                "평범하게 나오면 붙잡고 다듬지 않아요. 버리고 처음부터 다시 짜요.",
-                "If it comes out ordinary, it doesn't polish it. It throws it away and starts over.",
-              )}
-            </p>
-          </motion.div>
+        <section className="paper sec" id="how">
+          <motion.h2 {...rise}>{L("디자이너가 일하는 순서 그대로 해요.", "It works the way a designer does.")}</motion.h2>
           <ol className="steps">
             {steps.map((s, i) => (
               <motion.li key={s.ko[0]} {...item(i)}>
+                {i === steps.length - 1 && (
+                  <>
+                    <PenStroke shape="bracket" delay={0.6} className="step-bracket x" />
+                    <PenNote className="step-note" delay={0.9}>
+                      {L("여기가 핵심이에요", "the part that matters")}
+                    </PenNote>
+                  </>
+                )}
                 <h3>{L(s.ko[0], s.en[0])}</h3>
                 <p>{L(s.ko[1], s.en[1])}</p>
               </motion.li>
             ))}
           </ol>
-        </Section>
+        </section>
 
-        <Section className="stop">
-          <motion.div className="head" {...rise}>
-            <h2>{L("그리고 멈춰서 보여 줘요.", "Then it stops and shows you.")}</h2>
-            <p>
-              {L(
-                "계속할지만 정하면 돼요. 지난번보다 나빠졌으면 지난번 결과로 되돌려 놔요.",
-                "All you decide is whether to keep going. If a new try came out worse, it puts the last one back.",
-              )}
-            </p>
-          </motion.div>
+        <section className="paper sec" id="stop">
+          <motion.h2 {...rise}>{L("그리고 멈춰서 보여 줘요.", "Then it stops and shows you.")}</motion.h2>
           <div className="stop-grid">
             <motion.div {...rise}>
               <StopReport />
             </motion.div>
             <motion.div className="replies" {...rise}>
-              <p className="replies-lead">{L("같은 명령 뒤에 이렇게 답해요.", "Reply after the same command.")}</p>
+              <p className="sub">{L("계속할지만 정하면 돼요. 같은 명령 뒤에 이렇게 답해요.", "All you decide is whether to keep going. Reply after the same command.")}</p>
               <ul>
                 {replies.map((r) => (
                   <li key={r.cmd[0]}>
@@ -121,40 +166,33 @@ export function OmdHome() {
                   </li>
                 ))}
               </ul>
-              <p className="replies-foot">
-                {L("디자인은 전부 Oh My Design이 정해요. 고를 건 계속할지 하나예요.", "Every design call is its own. Yours is only whether to keep going.")}
-              </p>
             </motion.div>
           </div>
-        </Section>
+        </section>
 
-        <Section className="fresh">
-          <motion.div className="head" {...rise}>
-            <h2>{L("다시 만들 땐 새 대화에서 시작해요.", "Every new try starts in a fresh chat.")}</h2>
-            <p>
-              {L(
-                "앞에서 가져가는 건 짧은 메모, 남길 그림, 참고하던 사이트뿐이에요. 그래서 고쳐 쓰지 않고 정말 새로 만들어요.",
-                "It carries over a short note, the images worth keeping and the reference site. Nothing else, so each try is a real redo, not a patch.",
-              )}
-            </p>
-          </motion.div>
-          <div className="cycles">
-            <motion.figure {...item(0)}>
-              <CycleSheet layout="template" marked />
-              <figcaption>{L("첫 번째", "First try")}</figcaption>
-            </motion.figure>
-            <Carry />
-            <motion.figure {...item(1)}>
-              <CycleSheet layout="split" marked />
-              <figcaption>{L("두 번째", "Second try")}</figcaption>
-            </motion.figure>
-            <Carry />
-            <motion.figure {...item(2)}>
-              <CycleSheet layout="object" />
-              <figcaption>{L("세 번째", "Third try")}</figcaption>
-            </motion.figure>
+        <section className="paper sec" id="fresh">
+          <motion.h2 {...rise}>{L("다시 만들 땐 새 대화에서 시작해요.", "Every new try starts in a fresh chat.")}</motion.h2>
+          <motion.p className="sub wide" {...rise}>
+            {L(
+              "앞에서 가져가는 건 짧은 메모, 남길 그림, 참고하던 사이트뿐이에요. 그래서 고쳐 쓰지 않고 정말 새로 만들어요.",
+              "It carries over a short note, the images worth keeping and the reference site. Nothing else, so each try is a real redo, not a patch.",
+            )}
+          </motion.p>
+          <div className="tries">
+            {(
+              [
+                ["template", true, "첫 번째", "First try"],
+                ["split", true, "두 번째", "Second try"],
+                ["object", false, "세 번째", "Third try"],
+              ] as const
+            ).map(([layout, marked, ko, en], i) => (
+              <motion.figure key={layout} {...item(i)}>
+                <CycleSheet layout={layout} marked={marked} />
+                <figcaption>{L(ko, en)}</figcaption>
+              </motion.figure>
+            ))}
           </div>
-          <motion.p className="fresh-note" {...rise}>
+          <motion.p className="note" {...rise}>
             {L(
               <>
                 Pi에서는 새 대화가 알아서 열려요. Claude Code나 Codex에서는 <code>/clear</code>를 치거나 새 채팅을 열고 같은 명령을 다시 쳐요.
@@ -164,19 +202,14 @@ export function OmdHome() {
               </>,
             )}
           </motion.p>
-        </Section>
+        </section>
 
-        <Section className="tells">
-          <motion.div className="head" {...rise}>
-            <h2>{L("템플릿에서 본 것 같은 건 먼저 빼요.", "Anything that looks like a template goes first.")}</h2>
-            <p>
-              {L(
-                "아래 여섯 개는 페이지에 꼭 필요할 때만 남겨요. 이 페이지에서도 보기로만 썼어요.",
-                "These six stay only when the page really needs them. This page uses them only as examples.",
-              )}
-            </p>
-          </motion.div>
-          <ul className="tell-grid">
+        <section className="paper sec" id="cut">
+          <motion.h2 {...rise}>{L("템플릿에서 본 것 같은 건 먼저 빼요.", "Anything that looks like a template goes first.")}</motion.h2>
+          <motion.p className="sub wide" {...rise}>
+            {L("아래 여섯 개는 페이지에 꼭 필요할 때만 남겨요. 이 페이지에서도 보기로만 썼어요.", "These six stay only when the page really needs them. This page uses them only as examples.")}
+          </motion.p>
+          <ul className="tells">
             {tells.map((t, i) => (
               <motion.li key={t.key} {...item(i)}>
                 <div className="specimen" aria-hidden="true">
@@ -186,7 +219,7 @@ export function OmdHome() {
               </motion.li>
             ))}
           </ul>
-          <motion.p className="tells-note" {...rise}>
+          <motion.p className="note" {...rise}>
             {L(
               <>
                 <code>omd thin check</code>는 깨진 레이아웃, 화면 밖으로 나간 글자, 안 눌리는 버튼을 찾아요. 제목 위 라벨이나 링크 화살표처럼 잴 수 있는 건 이름까지 짚어 줘요.
@@ -196,18 +229,13 @@ export function OmdHome() {
               </>,
             )}
           </motion.p>
-        </Section>
+        </section>
 
-        <Section id="install" className="install">
-          <motion.div className="install-grid" {...rise}>
-            <div className="head">
+        <section className="paper sec" id="install">
+          <div className="install-grid">
+            <motion.div {...rise}>
               <h2>{L("설치", "Install")}</h2>
-              <p>
-                {L(
-                  "Claude Code, Codex, Pi에서 써요. MIT 라이선스예요.",
-                  "Works in Claude Code, Codex and Pi. MIT licensed.",
-                )}
-              </p>
+              <p className="sub">{L("Claude Code, Codex, Pi에서 써요. MIT 라이선스예요.", "Works in Claude Code, Codex and Pi. MIT licensed.")}</p>
               <ul className="facts">
                 <li>
                   {L(
@@ -240,14 +268,18 @@ export function OmdHome() {
                   )}
                 </li>
               </ul>
-            </div>
-            <InstallTabs />
-          </motion.div>
-        </Section>
+            </motion.div>
+            <motion.div {...rise}>
+              <InstallTabs />
+            </motion.div>
+          </div>
+        </section>
 
-        <motion.section className="end" {...rise}>
+        <motion.section className="paper end" {...rise}>
           <h2>{L("요청은 한 줄이면 돼요.", "One line is enough.")}</h2>
-          <CommandBox id="end" />
+          <div className="end-cmd">
+            <CommandBox id="end" />
+          </div>
           <p className="end-links">
             <a href={GITHUB}>{L("소스 코드", "Source code")}</a>
             <a href={NPM}>npm</a>
@@ -277,17 +309,6 @@ export function OmdHome() {
         aside={<Link href="/">{L("아홀로틀이 만들어요", "Made by Axolotl")}</Link>}
       />
     </Root>
-  );
-}
-
-function Carry() {
-  const L = useL();
-  return (
-    <motion.div className="carry" {...item(1)}>
-      <span>{L("메모", "Note")}</span>
-      <span>{L("그림", "Images")}</span>
-      <span>{L("참고 사이트", "Reference")}</span>
-    </motion.div>
   );
 }
 
@@ -427,152 +448,5 @@ const PageStyle = createGlobalStyle<{ $scheme: "light" | "dark"; $lang: "ko" | "
     text-rendering: optimizeLegibility;
     word-break: ${(p) => (p.$lang === "ko" ? "keep-all" : "normal")};
     overflow-wrap: ${(p) => (p.$lang === "ko" ? "anywhere" : "normal")};
-  }
-`;
-
-const Section = styled.section`
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: clamp(88px, 11vw, 160px) 40px 0;
-
-  .head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px 64px; align-items: end; padding-bottom: 48px; }
-  .head h2 { font-family: var(--display); font-size: clamp(32px, 3.9vw, 54px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 700; }
-  .head p { max-width: 30em; color: var(--ink-2); font-size: 17px; }
-
-  @media (max-width: 960px) {
-    padding-left: 24px;
-    padding-right: 24px;
-    .head { grid-template-columns: 1fr; padding-bottom: 36px; }
-  }
-  @media (max-width: 640px) {
-    padding: 88px 20px 0;
-    .head p { font-size: 16px; }
-  }
-`;
-
-const Root = styled.div`
-  ${omdCss}
-
-  color: var(--ink);
-  font: 16px/1.6 var(--font);
-
-  h1, h2, h3 { margin: 0; text-wrap: balance; }
-  p { margin: 0; text-wrap: pretty; }
-  ul, ol { margin: 0; padding: 0; list-style: none; }
-  figure { margin: 0; }
-  a { color: inherit; }
-  code { font-family: var(--mono); font-size: 0.9em; }
-  p code, li code { padding: 0.1em 0.38em; border-radius: 6px; background: var(--panel); white-space: nowrap; }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; border-radius: 8px; }
-  &[data-lang="ko"] h1, &[data-lang="ko"] h2 { letter-spacing: -0.03em; }
-
-  .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--page); padding: 8px 12px; border-radius: 8px; z-index: 30; }
-  .skip:focus { left: 8px; }
-
-  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--page) 82%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); box-shadow: 0 1px 0 var(--line); }
-  .top-in { display: flex; align-items: center; justify-content: space-between; max-width: 1320px; height: 62px; margin: 0 auto; padding: 0 40px; }
-  .brand { display: inline-flex; text-decoration: none; color: var(--ink); }
-  .wordmark { display: inline-flex; align-items: center; gap: 9px; font: 700 17px/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
-  .wordmark-mark { width: 26px; height: 26px; }
-  .nav { display: flex; align-items: center; gap: 2px; }
-  .nav a, .nav .lang { padding: 7px 12px; border-radius: 9px; font: 500 14.5px/1.2 var(--font); color: var(--ink-2); text-decoration: none; border: 0; background: none; cursor: pointer; }
-  .nav a:hover, .nav .lang:hover { color: var(--ink); background: var(--btn); }
-
-  main { overflow: clip; }
-
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); gap: 72px; align-items: center; max-width: 1320px; margin: 0 auto; padding: clamp(56px, 8vw, 120px) 40px 0; }
-  .hero h1 { font-family: var(--display); font-size: clamp(44px, 6vw, 86px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 750; }
-  &[data-lang="ko"] .hero h1 { line-height: 1.12; letter-spacing: -0.04em; }
-  .lede { margin-top: 28px; max-width: 30em; font-size: clamp(17px, 1.35vw, 19px); color: var(--ink-2); }
-  .hero-cmd { margin-top: 40px; }
-  .hint { margin-top: 12px; font-size: 14px; color: var(--ink-3); }
-  .hero-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
-  .hero-sheet { position: relative; padding: 34px 0 34px; }
-  .hero-sheet::before { content: ""; position: absolute; inset: 0 -40% 0 -6%; border-radius: 28px 0 0 28px; background: var(--panel); z-index: -1; }
-
-  .btn { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: var(--btn); color: var(--ink); font: 600 15px/1 var(--font); text-decoration: none; transition: background 0.15s; }
-  .btn:hover { background: var(--btn-hover); }
-  .btn-ink { background: var(--ink); color: var(--page); }
-  .btn-ink:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); }
-
-  .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line-2); }
-  .steps li { padding: 26px 26px 8px 0; }
-  .steps li + li { padding-left: 26px; border-left: 1px solid var(--line); }
-  .steps h3 { font: 700 21px/1.2 var(--display); letter-spacing: -0.02em; }
-  .steps li:last-child h3 { color: var(--pen); }
-  .steps p { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
-
-  .stop-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; align-items: start; }
-  .replies-lead { font-size: 15px; color: var(--ink-3); margin-bottom: 8px; }
-  .replies ul { border-top: 1px solid var(--line); }
-  .replies li { padding: 20px 0; border-bottom: 1px solid var(--line); }
-  .replies li code { display: inline-block; font: 600 15px/1.4 var(--mono); color: var(--ink); }
-  .replies li p { margin-top: 6px; font-size: 15px; color: var(--ink-2); }
-  .replies-foot { margin-top: 22px; font: 600 17px/1.5 var(--display); letter-spacing: -0.01em; }
-
-  .cycles { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: center; }
-  .cycles figcaption { margin-top: 14px; font-size: 14px; color: var(--ink-2); }
-  .carry { display: grid; gap: 6px; justify-items: center; padding-bottom: 32px; }
-  .carry span { padding: 4px 10px; border-radius: 99px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
-  .fresh-note { margin-top: 40px; max-width: 40em; color: var(--ink-2); font-size: 15.5px; }
-
-  .tell-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .tell-grid li { padding: 10px 10px 22px; border-radius: 20px; background: var(--panel); }
-  .tell-grid h3 { padding: 18px 12px 0; font: 600 16.5px/1.35 var(--display); letter-spacing: -0.01em; }
-  .specimen { display: grid; place-items: center; height: 190px; border-radius: 12px; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--sheet-edge); overflow: hidden; }
-  .sp { display: grid; justify-items: start; gap: 8px; color: var(--ink); font-family: var(--font); word-break: normal; }
-  .sp-eyebrow { font: 700 11.5px/1 var(--font); letter-spacing: 0.24em; color: #6b5cf6; }
-  .sp-num { font: 700 30px/1 var(--display); color: #6b5cf6; }
-  .sp-h { font: 750 25px/1.1 var(--display); letter-spacing: -0.03em; }
-  .sp-colour { gap: 2px; }
-  .sp-grad { background: linear-gradient(90deg, #6b5cf6, #e256b9); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .sp-link { font: 600 19px/1 var(--font); color: #6b5cf6; }
-  .sp-caption { justify-items: center; gap: 12px; }
-  .sp-img { display: block; width: 150px; height: 86px; border-radius: 8px; background: var(--bar); }
-  .sp-cap { font-size: 12.5px; font-style: italic; color: var(--ink-3); }
-  .sp-card { display: block; width: 96px; height: 116px; border-radius: 14px; background: #ece9ff; rotate: -9deg; box-shadow: 0 14px 30px -12px rgb(80 60 160 / 0.4); }
-  &[data-scheme="dark"] .sp-card { background: #2b2752; }
-  .tells-note { margin-top: 32px; max-width: 44em; color: var(--ink-2); font-size: 15.5px; }
-
-  .install-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 64px; align-items: start; padding-top: 56px; border-top: 1px solid var(--line-2); }
-  .install .head { display: block; padding: 0; }
-  .install .head p { margin-top: 18px; }
-  .facts { margin-top: 28px; display: grid; gap: 14px; }
-  .facts li { font-size: 14.5px; color: var(--ink-2); padding-left: 18px; position: relative; }
-  .facts li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3); }
-
-  .end { display: grid; justify-items: center; gap: 28px; max-width: 1320px; margin: clamp(96px, 12vw, 170px) auto 0; padding: 0 24px; text-align: center; }
-  .end h2 { font-family: var(--display); font-size: clamp(36px, 5vw, 68px); line-height: 1.08; letter-spacing: -0.04em; font-weight: 750; }
-  .end-links { display: flex; gap: 22px; font-size: 15px; }
-  .end-links a { color: var(--ink-2); text-underline-offset: 4px; }
-  .end-links a:hover { color: var(--ink); }
-
-  .foot-brand { display: inline-flex; text-decoration: none; color: inherit; }
-
-  @media (max-width: 1180px) {
-    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 8px; }
-    .steps li:nth-child(4) { padding-left: 0; border-left: 0; }
-  }
-  @media (max-width: 960px) {
-    .top-in { padding: 0 20px; }
-    .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 48px 24px 0; }
-    .hero-sheet { padding: 24px 0; }
-    .hero-sheet > * { max-width: 680px; margin: 0 auto; }
-    .hero-sheet::before { inset: 0 -24px; border-radius: 0; }
-    .stop-grid, .install-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-    .tell-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 640px) {
-    .nav .nav-hide { display: none; }
-    .nav a, .nav .lang { padding: 7px 9px; }
-    .hero { padding: 40px 20px 0; }
-    .hero-sheet::before { inset: 0 -20px; }
-    .steps { grid-template-columns: minmax(0, 1fr); }
-    .steps li, .steps li + li { padding: 20px 0 16px; border-left: 0; border-top: 1px solid var(--line); }
-    .steps li:first-child { border-top: 0; }
-    .cycles { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-    .carry { display: flex; justify-content: center; padding: 0; }
-    .tell-grid { grid-template-columns: minmax(0, 1fr); }
-    .specimen { height: 160px; }
   }
 `;
