@@ -75,7 +75,8 @@ export function InstallLine() {
       <span className="cmd">
         <code>
           <span className="ph" aria-hidden="true">$ </span>
-          {INSTALL}
+          {INSTALL.split(" && ")[0]}
+          <span className="then"> &amp;&amp; {INSTALL.split(" && ")[1]}</span>
         </code>
       </span>
       <button type="button" className="copy" onClick={() => copy("install", INSTALL)}>
@@ -141,6 +142,8 @@ const Pill = styled.div`
     .cmd, &.solo .cmd { order: -1; flex-basis: 100%; padding: 12px 12px 10px; }
     &.solo .copy { margin-left: auto; }
     code { font-size: 13.5px; white-space: normal; overflow-wrap: anywhere; }
+    &.solo code { white-space: nowrap; }
+    &.solo .then { display: block; padding-left: 1.2em; }
     .host { flex: 1; }
     .host select { width: 100%; }
   }

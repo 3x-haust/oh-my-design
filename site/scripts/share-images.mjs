@@ -10,8 +10,9 @@ const live = process.env.SITE_URL || "http://localhost:4180";
 
 const font = `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Apple SD Gothic Neo', 'Pretendard', system-ui, sans-serif`;
 const mono = `ui-monospace, 'SF Mono', Menlo, monospace`;
-const thumb = `data:image/webp;base64,${readFileSync(join(site, "src/assets/after-ko.webp")).toString("base64")}`;
-const base = `*{margin:0;box-sizing:border-box}html,body{width:100%;height:100%}body{font-family:${font};-webkit-font-smoothing:antialiased}`;
+const face = (w, file) =>
+  `@font-face{font-family:"OMD Myeongjo";font-weight:${w};src:url(data:font/woff2;base64,${readFileSync(join(site, "src/assets/fonts", file)).toString("base64")}) format("woff2")}`;
+const base = `${face(400, "omd-myeongjo-regular.woff2")}*{margin:0;box-sizing:border-box}html,body{width:100%;height:100%}body{font-family:${font};-webkit-font-smoothing:antialiased}`;
 const mark = (ink, pen, size) =>
   `<svg viewBox="0 0 64 64" width="${size}" height="${size}"><circle cx="32" cy="33" r="6.5" fill="${ink}"/><path d="M47 14 C36 7 15 10 9 24 C3 38 14 52 32 53 C50 54 60 43 57 29 C55 18 43 12 27 15" fill="none" stroke="${pen}" stroke-width="5" stroke-linecap="round"/></svg>`;
 
@@ -22,13 +23,20 @@ const jobs = [
     "public/og/home.png",
     1200,
     630,
-    `<body style="background:#f4f2ed;color:#171614;display:flex;flex-direction:column;align-items:center;padding:52px 64px 0">
+    `<body style="background:#f4f2ed;color:#171614;display:flex;flex-direction:column;padding:64px 80px 76px">
       <div style="display:flex;align-items:center;gap:10px;font:600 24px/1 ${font};letter-spacing:-0.01em">${mark("#171614", "#d63a1f", 30)}Oh My Design</div>
-      <div style="margin-top:84px;text-align:center;font:700 118px/1.1 ${font};letter-spacing:-0.045em">
-        <div style="white-space:nowrap">사람처럼 <img src="${thumb}" style="display:inline-block;width:158px;height:99px;vertical-align:-6px;border-radius:15px;object-fit:cover;object-position:0 0;box-shadow:0 0 0 1px rgb(23 22 20 / .12),0 12px 34px -14px rgb(0 0 0 / .35)"></div>
-        <div style="white-space:nowrap">디자인하는 AI</div>
-      </div>
-      <p style="margin-top:34px;font:400 27px/1.4 ${font};color:#5d5952;letter-spacing:-0.01em">디자이너처럼 레퍼런스부터 찾아요.</p>
+      <div style="margin-top:auto;font:400 104px/1.16 'OMD Myeongjo',serif;letter-spacing:-0.012em">사람처럼 디자인하는 <span style="font:400 0.74em/1 ${mono}">AI</span></div>
+      <p style="margin-top:36px;max-width:960px;font:400 28px/1.5 ${font};color:#5d5952;letter-spacing:-0.01em">만들기 전에 레퍼런스부터 찾아요. 한 장씩 보면서 쓸 것만 남기고, 나머지는 버려요.</p>
+    </body>`,
+  ],
+  [
+    "public/og/home-en.png",
+    1200,
+    630,
+    `<body style="background:#f4f2ed;color:#171614;display:flex;flex-direction:column;padding:64px 80px 76px">
+      <div style="display:flex;align-items:center;gap:10px;font:600 24px/1 ${font};letter-spacing:-0.01em">${mark("#171614", "#d63a1f", 30)}Oh My Design</div>
+      <div style="margin-top:auto;font:400 100px/1.08 'OMD Myeongjo',serif;letter-spacing:-0.02em"><span style="font:400 0.74em/1 ${mono}">AI</span> that designs<br>like a human</div>
+      <p style="margin-top:36px;max-width:960px;font:400 28px/1.5 ${font};color:#5d5952;letter-spacing:-0.01em">Before it draws anything, it looks for references, one at a time, and keeps only what&rsquo;s useful.</p>
     </body>`,
   ],
 ];
@@ -37,6 +45,7 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 for (const [out, width, height, body] of jobs) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${base}</style></head>${body}</html>`);
+  await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(150);
   await page.screenshot({ path: join(site, out), omitBackground: out.endsWith("-32.png") });
   await page.close();

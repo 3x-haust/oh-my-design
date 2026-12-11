@@ -31,13 +31,13 @@ export const omdDark: Partial<typeof omdLight> = {
   "mark": "#ff6a4c",
   "shot-edge": "rgb(239 237 232 / 0.14)",
   "shot-shade": "0 24px 60px -30px rgb(0 0 0 / 0.7)",
-  "shot-dim": "none",
+  "shot-dim": "brightness(0.84)",
 };
 
 export const omd = { light: omdLight, dark: { ...omdLight, ...omdDark } };
 
 export const omdCss = `
-${cssVars({ ...omdLight, font: fonts.text, display: fonts.display, mono: fonts.mono })}
+${cssVars({ ...omdLight, font: fonts.text, display: `"OMD Myeongjo", "AppleMyungjo", "Batang", serif`, mono: fonts.mono })}
 &[data-scheme="dark"] {
 ${cssVars(omdDark)}
 }
