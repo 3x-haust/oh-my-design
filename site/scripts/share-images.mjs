@@ -10,13 +10,10 @@ const live = process.env.SITE_URL || "http://localhost:4180";
 
 const font = `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Apple SD Gothic Neo', 'Pretendard', system-ui, sans-serif`;
 const mono = `ui-monospace, 'SF Mono', Menlo, monospace`;
-const serif = `ui-serif, 'New York', Georgia, 'AppleMyungjo', serif`;
+const thumb = `data:image/webp;base64,${readFileSync(join(site, "src/assets/after-ko.webp")).toString("base64")}`;
 const base = `*{margin:0;box-sizing:border-box}html,body{width:100%;height:100%}body{font-family:${font};-webkit-font-smoothing:antialiased}`;
 const mark = (ink, pen, size) =>
   `<svg viewBox="0 0 64 64" width="${size}" height="${size}"><circle cx="32" cy="33" r="6.5" fill="${ink}"/><path d="M47 14 C36 7 15 10 9 24 C3 38 14 52 32 53 C50 54 60 43 57 29 C55 18 43 12 27 15" fill="none" stroke="${pen}" stroke-width="5" stroke-linecap="round"/></svg>`;
-
-const clip = (keep, job, art) =>
-  `<div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center"><div style="position:relative;background:#f7f3ea;outline:1px solid rgb(27 25 21 / .3);outline-offset:-1px"><svg viewBox="0 0 120 90" style="display:block;width:150px">${art}</svg><svg viewBox="0 0 100 48" preserveAspectRatio="none" style="position:absolute;overflow:visible;${keep ? "left:-8%;top:-10%;width:116%;height:120%" : "left:10%;top:12%;width:80%;height:76%"}"><path d="${keep ? "M78 6 C60 -2 18 0 6 14 C-4 26 10 42 44 44 C78 46 100 34 96 20 C93 9 74 3 50 4" : "M10 10 L90 40 M88 6 L12 44"}" fill="none" stroke="#d0361c" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div><div style="font:400 22px/1.35 ${serif}"><div>${job}</div><div style="font-style:italic;color:#d0361c">${keep ? "남겨요" : "버려요"}</div></div></div>`;
 
 const jobs = [
   ["public/icon-32.png", 32, 32, `<body style="display:grid;place-items:center">${mark("#171614", "#d63a1f", 32)}</body>`],
@@ -25,20 +22,13 @@ const jobs = [
     "public/og/home.png",
     1200,
     630,
-    `<body style="background:#f2ede2;color:#1b1915;padding:34px 64px 0">
-      <div style="display:flex;justify-content:space-between;font:500 17px ${font};color:#4f4a40;padding-bottom:10px;border-bottom:1px solid #1b1915"><span>Claude Code · Codex · Pi</span><span style="color:#d0361c">고친 자국</span></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 0 10px;font:600 76px/1 ${serif};letter-spacing:-0.025em">${mark("#1b1915", "#d0361c", 52)}Oh My Design</div>
-      <div style="height:6px;border-top:3px solid #1b1915;border-bottom:1px solid #1b1915"></div>
-      <div style="display:grid;grid-template-columns:1fr 330px;gap:44px;padding-top:40px">
-        <div style="position:relative">
-          <p style="font:400 92px/1.14 ${serif};letter-spacing:-0.035em;text-decoration:underline dotted #d0361c;text-decoration-thickness:5px;text-underline-offset:14px">사람처럼<br>디자인하는 AI</p>
-          <p style="margin-top:34px;padding-top:20px;border-top:1px solid rgb(27 25 21 / .3);font:400 27px/1.45 ${serif};color:#4f4a40">디자이너처럼 레퍼런스부터 찾아요.</p>
-        </div>
-        <div style="display:grid;gap:18px">
-          ${clip(true, "글꼴 짝", `<text x="10" y="58" style="font:400 48px ${serif.replace(/"/g, "'")};fill:#1b1915">Ag</text><rect x="70" y="34" width="40" height="3" fill="#ddd6c6"/><rect x="70" y="41" width="34" height="3" fill="#ddd6c6"/><rect x="70" y="48" width="40" height="3" fill="#ddd6c6"/><rect x="70" y="55" width="22" height="3" fill="#ddd6c6"/>`)}
-          ${clip(false, "같은 배치", `<rect x="44" y="20" width="32" height="3" rx="1.5" fill="#6b5cf6" opacity=".75"/><rect x="26" y="27" width="68" height="6" rx="2" fill="#1b1915" opacity=".86"/><rect x="34" y="36" width="52" height="6" rx="2" fill="#6b5cf6" opacity=".75"/><rect x="10" y="56" width="30" height="20" rx="3" fill="#ddd6c6"/><rect x="45" y="56" width="30" height="20" rx="3" fill="#ddd6c6"/><rect x="80" y="56" width="30" height="20" rx="3" fill="#ddd6c6"/>`)}
-        </div>
+    `<body style="background:#f4f2ed;color:#171614;display:flex;flex-direction:column;align-items:center;padding:52px 64px 0">
+      <div style="display:flex;align-items:center;gap:10px;font:600 24px/1 ${font};letter-spacing:-0.01em">${mark("#171614", "#d63a1f", 30)}Oh My Design</div>
+      <div style="margin-top:84px;text-align:center;font:700 118px/1.1 ${font};letter-spacing:-0.045em">
+        <div style="white-space:nowrap">사람처럼 <img src="${thumb}" style="display:inline-block;width:158px;height:99px;vertical-align:-6px;border-radius:15px;object-fit:cover;object-position:0 0;box-shadow:0 0 0 1px rgb(23 22 20 / .12),0 12px 34px -14px rgb(0 0 0 / .35)"></div>
+        <div style="white-space:nowrap">디자인하는 AI</div>
       </div>
+      <p style="margin-top:34px;font:400 27px/1.4 ${font};color:#5d5952;letter-spacing:-0.01em">디자이너처럼 레퍼런스부터 찾아요.</p>
     </body>`,
   ],
 ];
