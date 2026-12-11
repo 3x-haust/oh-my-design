@@ -4,8 +4,8 @@
   "mount": "/oh-my-design",
   "order": 50,
   "color": {
-    "light": "#f4f2ed",
-    "dark": "#121110"
+    "light": "#f2d7d0",
+    "dark": "#1a0e0d"
   },
   "icon": {
     "svg": "icon.svg",

@@ -1,34 +1,34 @@
 import { cssVars, fonts } from "@axolotl/kit";
 
 export const omdLight = {
-  "page": "#f5f3ee",
-  "sunk": "#ebe8e1",
-  "ink": "#191813",
-  "ink-2": "#5c5850",
-  "ink-3": "#8c877e",
-  "line": "rgb(25 24 19 / 0.12)",
-  "line-2": "rgb(25 24 19 / 0.22)",
-  "mark": "#d63a1f",
-  "shot-edge": "rgb(25 24 19 / 0.1)",
-  "shot-dim": "none",
+  "page": "#f2d7d0",
+  "sunk": "#eac8bf",
+  "ink": "#2b0f0d",
+  "ink-2": "#5c2f29",
+  "ink-3": "#7d4c44",
+  "rule": "#2b0f0d",
+  "line": "rgb(43 15 13 / 0.16)",
+  "line-2": "rgb(43 15 13 / 0.36)",
+  "mark": "#c2301a",
+  "hover": "rgb(43 15 13 / 0.05)",
 };
 
 export const omdDark: Partial<typeof omdLight> = {
-  "page": "#121110",
-  "sunk": "#1d1b19",
-  "ink": "#eeece6",
-  "ink-2": "#a9a49a",
-  "ink-3": "#7a756c",
-  "line": "rgb(238 236 230 / 0.12)",
-  "line-2": "rgb(238 236 230 / 0.22)",
+  "page": "#1a0e0d",
+  "sunk": "#281715",
+  "ink": "#f3d6d0",
+  "ink-2": "#d2aca4",
+  "ink-3": "#a8827a",
+  "rule": "#f3d6d0",
+  "line": "rgb(243 214 208 / 0.14)",
+  "line-2": "rgb(243 214 208 / 0.34)",
   "mark": "#ff6a4c",
-  "shot-edge": "rgb(238 236 230 / 0.12)",
-  "shot-dim": "brightness(0.9)",
+  "hover": "rgb(243 214 208 / 0.05)",
 };
 
 export const omd = { light: omdLight, dark: { ...omdLight, ...omdDark } };
 
-export const displayFamily = `"Gowun Batang", "AppleMyungjo", "Batang", serif`;
+export const displayFamily = `"Galmuri11", ${fonts.mono}`;
 
 export const omdCss = `
 ${cssVars({ ...omdLight, font: fonts.text, display: displayFamily, mono: fonts.mono })}

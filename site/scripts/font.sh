@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Rebuilds the headline web font in public/fonts from google/fonts (OFL).
+# Rebuilds the headline web font in public/fonts (OFL): google/fonts by default, or FONT_BASE.
 # The subset holds every character used anywhere in src/ and project.json, so editing copy
 # never drops a glyph to the fallback font. Rerun after changing copy: bash scripts/font.sh
 set -euo pipefail
 site="$(cd "$(dirname "$0")/.." && pwd)"
 if [ -f "$site/scripts/font.env" ]; then set -a; . "$site/scripts/font.env"; set +a; fi
-: "${FONT_DIR:?}" "${FONT_FILES:?}"; OUT_PREFIX="${OUT_PREFIX:-}"
+: "${FONT_FILES:?}"; OUT_PREFIX="${OUT_PREFIX:-}"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 node -e '
 const fs=require("fs"),path=require("path");const set=new Set();
@@ -14,8 +14,8 @@ for(const ch of "“”‘’…·—–→←↑↓×÷%°₩「」『』《》
 const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(/\.(tsx?|json|md)$/.test(e.name))for(const ch of fs.readFileSync(p,"utf8"))if(ch.codePointAt(0)>0x7f)set.add(ch);}};
 walk(process.argv[1]+"/src");for(const ch of fs.readFileSync(process.argv[1]+"/project.json","utf8"))if(ch.codePointAt(0)>0x7f)set.add(ch);
 fs.writeFileSync(process.argv[2],[...set].join(""));console.log("glyphs:",set.size);' "$site" "$tmp/glyphs.txt"
-base="https://raw.githubusercontent.com/google/fonts/main/ofl/$FONT_DIR"
-curl -fsSL -o "$site/public/fonts/OFL.txt" "$base/OFL.txt"
+base="${FONT_BASE:-https://raw.githubusercontent.com/google/fonts/main/ofl/${FONT_DIR:?}}"
+curl -fsSL -o "$site/public/fonts/OFL.txt" "${LICENSE_URL:-$base/OFL.txt}"
 cat > "$tmp/rename.py" <<'PY'
 import sys
 from fontTools.ttLib import TTFont

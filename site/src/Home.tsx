@@ -1,35 +1,81 @@
 import { motion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { createGlobalStyle, useTheme } from "styled-components";
 
 import { fonts, Link, motionPresets, SiteFooter, usePrefs, useRoute } from "@axolotl/kit";
 
-import afterEnPhone from "./assets/after-en-phone.webp";
-import afterEn from "./assets/after-en.webp";
-import afterKoPhone from "./assets/after-ko-phone.webp";
-import afterKo from "./assets/after-ko.webp";
-import beforeEnPhone from "./assets/before-en-phone.webp";
-import beforeEn from "./assets/before-en.webp";
-import beforeKoPhone from "./assets/before-ko-phone.webp";
-import beforeKo from "./assets/before-ko.webp";
 import { HostCommands, InstallTabs } from "./commands";
 import { omd } from "./design";
 import { Root } from "./style";
 import { GITHUB, Mark, NPM, useL, Wordmark } from "./ui";
 
-const { enter, rise } = motionPresets;
+const { rise } = motionPresets;
 
-const shots = {
-  ko: { before: [beforeKo, beforeKoPhone], after: [afterKo, afterKoPhone] },
-  en: { before: [beforeEn, beforeEnPhone], after: [afterEn, afterEnPhone] },
-};
+type Pair = [string, string];
 
-function Capture({ src, on, alt }: { src: string[]; on: boolean; alt: string }) {
+const steps: { id: string; line: Pair }[] = [
+  { id: "find", line: ["레퍼런스부터 찾아요", "It finds references first"] },
+  { id: "look", line: ["한 장씩 봐요", "looks at one at a time"] },
+  { id: "keep", line: ["쓸 것만 남기고 버려요", "keeps a few, drops the rest"] },
+  { id: "review", line: ["처음 보는 리뷰어에게 보여요", "shows it to fresh eyes"] },
+  { id: "stop", line: ["멈춰서 보여 줘요", "and stops to show you"] },
+];
+
+const searches: { where: string; query: string; got: Pair; kept?: boolean }[] = [
+  { where: "Cosmos", query: "contact sheet with selected frames marked", got: ["가입 창에 막혀서 못 봤어요", "A sign-up wall. Couldn’t see it"] },
+  { where: "Dribbble", query: "contact sheet keep and reject marks", got: ["앱 목업뿐이라 버렸어요", "Only app mockups. Dropped"] },
+  { where: "siteinspire", query: "type foundry", got: ["오래된 폰트 회사 사이트들이라 버렸어요", "Old foundry sites. Dropped"] },
+  { where: "siteinspire", query: "korean", got: ["두 곳뿐이라 버렸어요", "Only two results. Dropped"] },
+  { where: "siteinspire", query: "software", got: ["Making Software를 남겼어요", "Kept Making Software"], kept: true },
+  { where: "siteinspire", query: "index", got: ["INDEX-STD를 남겼어요", "Kept INDEX-STD"], kept: true },
+  { where: "Dribbble", query: "eye chart typography", got: ["활자 시력표 포스터를 남겼어요", "Kept a type eye-chart poster"], kept: true },
+];
+
+const kept: { name: string; job: Pair }[] = [
+  { name: "INDEX-STD", job: ["시력표처럼 줄마다 글자가 작아져요. 맨 윗줄 하나가 화면을 가져요.", "Type set like an eye chart: every line smaller than the last, one line on top that owns the screen."] },
+  { name: "Type Trends Eye Chart", job: ["줄 번호를 왼쪽 끝에 세워요. 글자는 왼쪽에 붙여요.", "Row numbers down the left edge, the type set flush left."] },
+  { name: "Making Software", job: ["단계 하나에 그림 하나. 진짜 물건을 보여 주고 이름표만 작게 달아요.", "One step, one figure: show the real thing and label it small."] },
+];
+
+const faces = [
+  "Bagel Fat One", "Diphylleia", "Dongle", "Galmuri11", "Galmuri9", "Gasoek One", "Gothic A1 Light", "Gothic A1 Thin", "Grandiflora One", "Gugi",
+  "Moirai One", "Nanum Gothic Coding", "NeoDunggeunmo", "Orbit", "Paperlogy", "Song Myung", "Stylish", "Sunflower", "Yeon Sung",
+];
+const chosenFace = "Galmuri11";
+
+const comps: { name: Pair; chosen?: boolean }[] = [
+  { name: ["레퍼런스 14장을 띠처럼 늘어놓은 첫 화면", "A strip of 14 references across the first screen"] },
+  { name: ["한 판을 기계 부품처럼 펼친 분해도", "One round drawn as an exploded diagram"] },
+  { name: ["제목을 시력표처럼 줄마다 줄인 첫 화면", "The headline set as an eye chart"], chosen: true },
+];
+
+function Row({ n, children, href }: { n: number; children: ReactNode; href?: string }) {
+  const body = (
+    <>
+      <span className="n" aria-hidden="true">
+        {n}
+      </span>
+      <span className="t">{children}</span>
+    </>
+  );
+  return href ? (
+    <Link className={`row r${n}`} href={href}>
+      {body}
+    </Link>
+  ) : (
+    <span className={`row r${n}`}>{body}</span>
+  );
+}
+
+function StepHead({ n, id, line }: { n: number; id: string; line: Pair }) {
+  const L = useL();
   return (
-    <picture data-on={on} aria-hidden={!on}>
-      <source media="(max-width: 640px)" srcSet={src[1]} />
-      <img src={src[0]} alt={alt} decoding="async" />
-    </picture>
+    <h2 className="step-head" id={`${id}-title`}>
+      <span className="n" aria-hidden="true">
+        {n}
+      </span>
+      <span className="t">{L(line[0], line[1])}</span>
+    </h2>
   );
 }
 
@@ -39,13 +85,13 @@ export function OmdHome() {
   const setLang = usePrefs((s) => s.setLang);
   const L = useL();
   const other = lang === "ko" ? "en" : "ko";
-  const s = shots[lang];
-  const [view, setView] = useState<"after" | "before">("after");
 
   useEffect(() => {
     const hash = useRoute.getState().hash;
     if (hash.length > 1 && !history.state?.y) requestAnimationFrame(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView());
   }, []);
+
+  const step = (id: string) => steps.findIndex((s) => s.id === id) + 3;
 
   return (
     <Root data-scheme={scheme} data-lang={lang}>
@@ -72,132 +118,173 @@ export function OmdHome() {
 
       <main id="main">
         <section className="hero wrap" aria-labelledby="hero-title">
-          <div className="cols hero-type">
-            <motion.h1 id="hero-title" {...enter(0)}>
-              {L<ReactNode>(
-                <>
-                  사람처럼
-                  <br />
-                  디자인하는 AI
-                </>,
-                <>
-                  AI that designs
-                  <br />
-                  like a human
-                </>,
-              )}
-            </motion.h1>
-            <motion.div className="hero-side" {...enter(1)}>
-              <p className="lede">
-                {L<ReactNode>(
-                  <>
-                    만들기 전에 레퍼런스부터 찾아요.
-                    <br />한 장씩 보면서 쓸 것만 남기고, 나머지는 버려요.
-                  </>,
-                  "Before it draws anything, it goes looking for references. It looks at them one at a time, keeps what’s useful and drops the rest.",
-                )}
-              </p>
-              <p className="go">
-                <Link href="/oh-my-design#install">{L("설치하기", "Install")}</Link>
-                <span className="small">{L("무료 오픈소스 · Claude Code, Codex, Pi", "Free and open source · Claude Code, Codex, Pi")}</span>
-              </p>
-            </motion.div>
+          <div className="chart">
+            <h1 id="hero-title">
+              <Row n={1}>{L("사람처럼", "AI that designs")}</Row>
+              <Row n={2}>{L("디자인하는 AI", "like a human")}</Row>
+            </h1>
+            <nav aria-label={L("하는 일", "What it does")}>
+              <ol>
+                {steps.map((s, i) => (
+                  <li key={s.id}>
+                    <Row n={i + 3} href={`/oh-my-design#${s.id}`}>
+                      {L(s.line[0], s.line[1])}
+                    </Row>
+                  </li>
+                ))}
+              </ol>
+            </nav>
           </div>
-
-          <motion.figure className="cols work" {...enter(2)}>
-            <div className="work-side">
-              <figcaption className="small">{L("Ondra 소개 페이지를 한 줄로 맡겨서 나온 첫 화면이에요.", "Ondra’s page, given to it in one line. This is the first try.")}</figcaption>
-              <div className="flip" role="group" aria-label={L("전후 비교", "Before and after")}>
-                <button type="button" aria-pressed={view === "before"} onClick={() => setView("before")}>
-                  {L("맡기기 전", "Before")}
-                </button>
-                <button type="button" aria-pressed={view === "after"} onClick={() => setView("after")}>
-                  {L("첫 결과", "First try")}
-                </button>
-              </div>
-            </div>
-            <div className="frame">
-              <Capture src={s.after} on={view === "after"} alt={L("Oh My Design이 다시 만든 Ondra 소개 페이지 첫 화면", "Ondra’s page as Oh My Design rebuilt it, first screen")} />
-              <Capture src={s.before} on={view === "before"} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} />
-            </div>
-          </motion.figure>
+          <div className="hero-side">
+            <p className="lede">
+              {L(
+                "Claude Code, Codex, Pi에 붙여 쓰는 디자인 플러그인이에요. 하고 싶은 걸 한 줄로 적으면 돼요.",
+                "A design plugin for Claude Code, Codex and Pi. Tell it what you want in one line.",
+              )}
+            </p>
+            <p className="cmd">
+              <code>
+                /oh-my-design:ultradesign <span className="ph">{L("<하고 싶은 것>", "<what you want>")}</span>
+              </code>
+            </p>
+            <p className="go">
+              <Link href="/oh-my-design#install">{L("설치하기", "Install")}</Link>
+              <span className="small">{L("무료 · MIT", "Free · MIT")}</span>
+            </p>
+          </div>
         </section>
 
-        <section className="cols section wrap" aria-labelledby="how-title">
-          <motion.div className="section-head" {...rise}>
-            <h2 id="how-title">{L("한 줄로 맡기면 이렇게 해요.", "What it does with one line")}</h2>
-            <p>{L("Ondra 페이지를 맡겼을 때 실제로 한 일이에요.", "This is what it actually did with Ondra’s page.")}</p>
+        <section className="step wrap" id="find" aria-labelledby="find-title">
+          <StepHead n={step("find")} id="find" line={steps[0].line} />
+          <motion.div className="step-body" {...rise}>
+            <p className="note">{L("이 페이지도 OMD가 만들었어요. 그때 실제로 찾아본 것들이에요.", "This page was made with OMD. These are the searches it actually ran.")}</p>
+            <table className="log">
+              <caption className="sr">{L("이 페이지를 만들며 찾아본 것", "Searches made for this page")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{L("어디서", "Where")}</th>
+                  <th scope="col">{L("찾은 말", "Search")}</th>
+                  <th scope="col">{L("어떻게 했나", "What happened")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {searches.map((s) => (
+                  <tr key={s.query} data-kept={s.kept ? "" : undefined}>
+                    <td className="where">{s.where}</td>
+                    <td className="query" lang="en">
+                      {s.query}
+                    </td>
+                    <td className="got">
+                      {s.kept && <span className="dot" aria-hidden="true" />}
+                      {L(s.got[0], s.got[1])}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </motion.div>
-          <motion.ol className="steps" {...rise}>
-            <li>
-              <div>
-                <p>
-                  <strong>{L("한 줄로 맡겨요.", "You ask in one line.")}</strong>{" "}
-                  {L("쓰는 AI에서 명령 뒤에 하고 싶은 걸 적으면 돼요. Ondra 때는 이렇게 적었어요.", "In your agent, type the command and what you want after it. For Ondra it was this:")}
-                </p>
-                <p className="spec">
-                  <code>/oh-my-design:ultradesign</code>{" "}
-                  {L<ReactNode>(
-                    <>
-                      이 레포 <span className="nw">site/ 폴더의</span> Ondra 소개 사이트 리디자인
-                    </>,
-                    <>
-                      redesign the Ondra intro site in this repo’s <span className="nw">site/ folder</span>
-                    </>,
-                  )}
-                </p>
+        </section>
+
+        <section className="step wrap" id="look" aria-labelledby="look-title">
+          <StepHead n={step("look")} id="look" line={steps[1].line} />
+          <motion.div className="step-body" {...rise}>
+            <p className="note">{L("열어 보고 남긴 세 장과, 각각에서 가져온 것. 남의 작품이라 그림은 싣지 않았어요.", "The three it kept, and what it took from each. They are other people’s work, so their pictures stay off this page.")}</p>
+            <ol className="kept">
+              {kept.map((k) => (
+                <li key={k.name}>
+                  <p className="name" lang="en">
+                    {k.name}
+                  </p>
+                  <p>{L(k.job[0], k.job[1])}</p>
+                </li>
+              ))}
+            </ol>
+          </motion.div>
+        </section>
+
+        <section className="step wrap" id="keep" aria-labelledby="keep-title">
+          <StepHead n={step("keep")} id="keep" line={steps[2].line} />
+          <motion.div className="step-body" {...rise}>
+            <p className="note">{L("제목 글꼴은 같은 문장을 무료 한글 글꼴 19개로 써 보고 하나만 남겼어요.", "For the headline it set one sentence in 19 free Korean typefaces and kept one.")}</p>
+            <div className="picks">
+              <ul className="faces" aria-label={L("써 본 글꼴 19개", "The 19 faces tried")}>
+                {faces.map((f) => (
+                  <li key={f} lang="en" data-chosen={f === chosenFace ? "" : undefined}>
+                    {f === chosenFace && <span className="dot" aria-hidden="true" />}
+                    {f}
+                    {f === chosenFace && <span className="sr">{L(" (골랐어요)", " (chosen)")}</span>}
+                  </li>
+                ))}
+              </ul>
+              <div className="comps">
+                <p className="small">{L("첫 화면은 세 가지로 그려 보고 하나를 골랐어요.", "The first screen was drawn three ways. One was kept.")}</p>
+                <ul>
+                  {comps.map((c) => (
+                    <li key={c.name[1]} data-chosen={c.chosen ? "" : undefined}>
+                      {c.chosen && <span className="dot" aria-hidden="true" />}
+                      {L(c.name[0], c.name[1])}
+                      {c.chosen && <span className="sr">{L(" (골랐어요)", " (chosen)")}</span>}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </li>
-            <li>
-              <div>
+            </div>
+          </motion.div>
+        </section>
+
+        <section className="step wrap" id="review" aria-labelledby="review-title">
+          <StepHead n={step("review")} id="review" line={steps[3].line} />
+          <motion.div className="step-body" {...rise}>
+            <figure className="said">
+              <blockquote>
                 <p>
-                  <strong>{L("레퍼런스부터 찾아요.", "It looks for references first.")}</strong>{" "}
                   {L(
-                    "같은 종류의 일을 잘 정리해 둔 사이트를 한 장씩 보고, 쓸\u00a0것만\u00a0남겨요. Ondra 때는 conductor.build를 골랐어요. 배치만 빌려 오고, 그림이나 문구는 안 가져왔어요.",
-                    "It goes through sites that handle the same kind of work well, one at a time, and keeps only what’s useful. For Ondra it picked conductor.build. It borrowed the arrangement and left the pictures and words behind.",
-                  )}
-                </p>
-              </div>
-            </li>
-            <li>
-              <div>
-                <p>
-                  <strong>{L("다 만들면 처음 보는 AI가 봐요.", "A fresh AI looks at the result.")}</strong>{" "}
-                  {L(
-                    "스크린샷만 보고, 아직 AI 티가 나는 곳을 하나 짚어요. Ondra 첫\u00a0판에서는 이렇게 말했어요.",
-                    "It sees only the screenshots and points at the one spot that still looks machine-made. On Ondra’s first try it said:",
-                  )}
-                </p>
-                <blockquote className="spec">
-                  {L(
-                    "“섹션마다 모양이 똑같아요. 굵은 제목, 아이콘 줄, 작은\u00a0목업이 계속 반복돼서 크게 보이는 게 하나도 없어요.”",
+                    "“섹션마다 모양이 똑같아요. 굵은 제목, 아이콘 줄, 작은 목업이 계속 반복돼서 크게 보이는 게 하나도 없어요.”",
                     "“Every section is the same module: a heavy headline, icon rows and a toy mockup, over and over. Nothing gets to be big.”",
                   )}
-                </blockquote>
-              </div>
-            </li>
-            <li>
-              <div>
-                <p>
-                  <strong>{L("한 판마다 멈추고 보여 줘요.", "It stops after every try.")}</strong>{" "}
-                  {L(
-                    "“one more”라고 하면 한 판 더 하고, “continue”라고 하면 짚을 게 없을 때까지 가요. 많아야 세 판이에요.",
-                    "Reply “one more” for one more try, or “continue” to keep going until nothing is flagged, three tries at most.",
-                  )}
                 </p>
-              </div>
-            </li>
-          </motion.ol>
+              </blockquote>
+              <figcaption className="small">{L("아무 설명도 못 들은 AI가 화면 캡처만 보고 짚은 것이에요. Ondra 소개 페이지를 맡긴 첫 판에서요.", "A fresh AI, told nothing, looking only at screenshots. This was its note on the first try at Ondra’s page.")}</figcaption>
+            </figure>
+          </motion.div>
         </section>
 
-        <section className="cols section install wrap" id="install" aria-labelledby="install-title">
-          <motion.div className="section-head" {...rise}>
-            <h2 id="install-title">{L("개발하실 때 이거 한번 써 보십쇼.", "Next time you build a screen, give this a go.")}</h2>
-            <p className="said">{L("AI가 만든 화면은 다 똑같다는 글에 제가 남긴 답이에요.", "My reply to a post saying every AI-made screen looks the same.")}</p>
+        <section className="step wrap" id="stop" aria-labelledby="stop-title">
+          <StepHead n={step("stop")} id="stop" line={steps[4].line} />
+          <motion.div className="step-body" {...rise}>
+            <p className="note">{L("한 판이 끝나면 결과와 리뷰어의 말을 보여 주고 멈춰요. 디자인은 OMD가 정하고, 계속할지만 답하면 돼요.", "After each round it shows you the result and the reviewer’s words, then waits. It makes the design calls; you only say whether to go on.")}</p>
+            <dl className="replies">
+              <div>
+                <dt>
+                  <code>one more</code>
+                </dt>
+                <dd>{L("한 판 더 하고 다시 멈춰요.", "One more round, then it stops again.")}</dd>
+              </div>
+              <div>
+                <dt>
+                  <code>continue</code>
+                </dt>
+                <dd>
+                  {L(
+                    "리뷰어가 짚을 게 없거나, 전보다 낫지 않거나, 세 판째가 되면 멈춰요.",
+                    "It keeps going until the reviewer finds nothing, a round is no better than the last, or it reaches round three.",
+                  )}
+                </dd>
+              </div>
+            </dl>
           </motion.div>
-          <motion.div className="install-body" {...rise}>
-            <InstallTabs />
-            <HostCommands />
+        </section>
+
+        <section className="step install wrap" id="install" aria-labelledby="install-title">
+          <h2 className="step-head" id="install-title">
+            <span className="t">{L("개발하실 때 이거 한번 써 보십쇼.", "Next time you build a screen, give this a go.")}</span>
+          </h2>
+          <motion.div className="step-body" {...rise}>
+            <div className="install-body">
+              <InstallTabs />
+              <HostCommands />
+              <p className="small">{L("AI가 만든 화면은 다 똑같다는 글에 제가 단 답이었어요.", "That was my reply to a post saying every AI-made screen looks the same.")}</p>
+            </div>
           </motion.div>
         </section>
       </main>
@@ -227,8 +314,8 @@ export function OmdHome() {
 }
 
 const PageStyle = createGlobalStyle<{ $scheme: "light" | "dark"; $lang: "ko" | "en" }>`
-  @font-face { font-family: "Gowun Batang"; src: url("/projects/oh-my-design/fonts/gowun-batang-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-  @font-face { font-family: "Gowun Batang"; src: url("/projects/oh-my-design/fonts/gowun-batang-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Galmuri11"; src: url("/projects/oh-my-design/fonts/galmuri11-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Galmuri11"; src: url("/projects/oh-my-design/fonts/galmuri11-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
   html, body { overflow-x: clip; }
   html body {
     background: ${(p) => omd[p.$scheme].page};
