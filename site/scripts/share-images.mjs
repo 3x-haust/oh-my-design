@@ -27,7 +27,7 @@ const jobs = [
       <div style="display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 0 10px;font:600 76px/1 ${serif};letter-spacing:-0.025em">${mark("#1b1915", "#d0361c", 52)}Oh My Design</div>
       <div style="height:6px;border-top:3px solid #1b1915;border-bottom:1px solid #1b1915"></div>
       <div style="position:relative;padding-top:44px">
-        <p style="font:400 92px/1.14 ${serif};letter-spacing:-0.03em;text-decoration:underline dotted #d0361c;text-decoration-thickness:5px;text-underline-offset:14px">AI가 만든 티,<br>이제 안 나요.</p>
+        <p style="font:400 84px/1.16 ${serif};letter-spacing:-0.03em;text-decoration:underline dotted #d0361c;text-decoration-thickness:5px;text-underline-offset:14px">AI 국민 디자인,<br>이제 그만 봐도 돼요.</p>
         <p style="position:absolute;right:0;top:56px;font:italic 400 30px ${serif};color:#d0361c">그대로 둬요</p>
       </div>
       <div style="display:flex;align-items:baseline;gap:22px;margin-top:40px;padding-top:22px;border-top:1px solid rgb(27 25 21 / .3);font:400 30px ${serif};color:#8a8376"><span style="text-decoration:line-through #d0361c;text-decoration-thickness:3px">혁신적인 AI 디자인을 경험해 보세요.</span><span style="font-style:italic;font-size:26px;color:#d0361c">광고 문구는 빼요</span></div>

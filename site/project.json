@@ -14,12 +14,12 @@
   },
   "card": {
     "line": [
-      "AI가 만든 티, 이제 안 나요.",
-      "Your pages stop looking AI-made."
+      "AI 국민 디자인, 이제 그만 봐도 돼요.",
+      "No more AI-default design."
     ],
     "rest": [
-      "요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
-      "Write one line. It builds the screens, has a fresh reviewer look, and stops for you."
+      "사람처럼 디자인하는 AI예요. 레퍼런스를 찾고 고르고 버리면서 화면을 만들어요.",
+      "AI that designs like a person. It hunts references, keeps a few, drops the rest, then builds."
     ],
     "status": [
       "npm에 있어요",
@@ -41,17 +41,17 @@
     {
       "path": "",
       "title": [
-        "Oh My Design: AI가 만든 티, 이제 안 나요",
-        "Oh My Design: your pages stop looking AI-made"
+        "Oh My Design: AI 국민 디자인, 이제 그만 봐도 돼요",
+        "Oh My Design: no more AI-default design"
       ],
       "description": [
-        "Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요. 요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
-        "A design command for Claude Code, Codex and Pi. Write one line and it builds the screens, has a fresh reviewer look at them, and stops for you."
+        "사람처럼 디자인하는 AI예요. Claude Code, Codex, Pi에서 한 줄로 요청하면 레퍼런스를 고르고 버리면서 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
+        "AI that designs like a person, for Claude Code, Codex and Pi. Write one line. It picks references, drops the rest, builds the screens and stops for you after a fresh reviewer looks."
       ],
       "image": "og/home.png",
       "imageAlt": [
-        "Oh My Design: AI가 만든 티, 이제 안 나요",
-        "Oh My Design: your pages stop looking AI-made"
+        "Oh My Design: AI 국민 디자인, 이제 그만 봐도 돼요",
+        "Oh My Design: no more AI-default design"
       ],
       "schema": {
         "@type": "SoftwareApplication",

@@ -47,7 +47,7 @@ export const Root = styled.div`
   .front > * { padding-top: 44px; padding-bottom: 56px; }
   .lead { position: relative; padding-right: 44px; border-right: 1px solid var(--line-2); }
   .lead h1 { font: 500 clamp(52px, 7vw, 104px)/1.06 var(--serif); letter-spacing: -0.025em; text-decoration: underline dotted var(--pen); text-decoration-thickness: 0.05em; text-underline-offset: 0.14em; }
-  &[data-lang="ko"] .lead h1 { font-weight: 400; letter-spacing: -0.03em; line-height: 1.14; }
+  &[data-lang="ko"] .lead h1 { font-weight: 400; font-size: clamp(40px, 6vw, 88px); letter-spacing: -0.035em; line-height: 1.16; }
   &[data-pen="off"] .lead h1 { text-decoration: none; }
   .stet { top: 52px; right: 44px; font-size: 20px; }
   .deck { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line-2); max-width: 36em; font: 400 23px/1.5 var(--serif); }

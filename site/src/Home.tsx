@@ -72,11 +72,11 @@ export function OmdHome() {
             <motion.h1 {...enter(0)}>
               {L<ReactNode>(
                 <>
-                  AI가 만든 티,
+                  AI 국민 디자인,
                   <br />
-                  이제 안 나요.
+                  이제 그만 봐도 돼요.
                 </>,
-                "Your pages stop looking AI-made.",
+                "No more AI-default design.",
               )}
             </motion.h1>
             <PenNote className="stet" delay={0.6}>
@@ -92,18 +92,18 @@ export function OmdHome() {
                 </PenNote>
               </span>
               <span className="deck-real">
-                {L("Oh My Design은 Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요.", "Oh My Design is a design command for Claude Code, Codex and Pi.")}
+                {L("Oh My Design은 사람처럼 디자인하는 AI예요. Claude Code, Codex, Pi에서 써요.", "Oh My Design is AI that designs like a person. It runs in Claude Code, Codex and Pi.")}
               </span>
             </motion.p>
             <motion.div className="cols" {...enter(2)}>
               <p className="drop">
                 {L(
-                  "요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
-                  "Write one line. It builds the screens, has a reviewer who has never seen them take a look, and stops for you.",
+                  "디자이너처럼 레퍼런스부터 찾아요. 실제 제품 사이트를 뒤져 참고할 화면을 고르고, 안 맞는 건 버려요.",
+                  "It starts where designers start: references. It digs through real product sites, keeps what fits and throws out the rest.",
                 )}
               </p>
-              <p>{L("평범하게 나오면 붙잡고 다듬지 않아요. 버리고 처음부터 다시 짜요.", "If it comes out ordinary, it doesn't polish it. It throws it away and starts over.")}</p>
-              <p>{L("디자인은 전부 Oh My Design이 정해요. 고를 건 계속할지 하나예요.", "Every design call is its own. Yours is only whether to keep going.")}</p>
+              <p>{L("시안은 두세 장 그려 보고 하나만 골라요. 평범하게 나오면 다듬지 않고 버린 뒤 다시 짜요.", "It sketches two or three takes and keeps one. If the result comes out ordinary, it doesn't polish it. It starts over.")}</p>
+              <p>{L("다 만들면 처음 보는 리뷰어에게 보여 주고 멈춰요. 계속할지만 정하면 돼요.", "When it's done, a reviewer who has never seen it takes a look, and it stops for you. You only decide whether to keep going.")}</p>
             </motion.div>
           </div>
 
@@ -131,7 +131,7 @@ export function OmdHome() {
         </section>
 
         <section className="paper sec" id="how">
-          <motion.h2 {...rise}>{L("디자이너가 일하는 순서 그대로 해요.", "It works the way a designer does.")}</motion.h2>
+          <motion.h2 {...rise}>{L("디자이너가 레퍼런스를 고르고 버리는 방식 그대로예요.", "It finds, keeps and throws out references the way a designer does.")}</motion.h2>
           <ol className="steps">
             {steps.map((s, i) => (
               <motion.li key={s.ko[0]} {...item(i)}>
@@ -205,7 +205,7 @@ export function OmdHome() {
         </section>
 
         <section className="paper sec" id="cut">
-          <motion.h2 {...rise}>{L("템플릿에서 본 것 같은 건 먼저 빼요.", "Anything that looks like a template goes first.")}</motion.h2>
+          <motion.h2 {...rise}>{L("AI 국민 디자인에 꼭 있는 것부터 빼요.", "What every AI-default page has goes first.")}</motion.h2>
           <motion.p className="sub wide" {...rise}>
             {L("아래 여섯 개는 페이지에 꼭 필요할 때만 남겨요. 이 페이지에서도 보기로만 썼어요.", "These six stay only when the page really needs them. This page uses them only as examples.")}
           </motion.p>
@@ -296,7 +296,7 @@ export function OmdHome() {
             <Wordmark />
           </Link>
         }
-        line={L("Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요.", "A design command for Claude Code, Codex and Pi.")}
+        line={L("사람처럼 디자인하는 AI예요.", "AI that designs like a person.")}
         nav={
           <>
             <Link href="/oh-my-design#install">{L("설치", "Install")}</Link>
@@ -318,12 +318,12 @@ const steps: { ko: [string, string]; en: [string, string] }[] = [
     en: ["Reads", "The README, logo, wording and real data come first. For a redesign it screenshots your screens and uses them start to finish."],
   },
   {
-    ko: ["모아요", "실제 제품 사이트에서 참고할 화면을 모아요. 잘 만든 사이트 하나는 끝까지 옆에 띄워 두고 비교해요."],
-    en: ["Collects", "References from real product sites. One well-made site stays open beside the work the whole time."],
+    ko: ["골라요", "실제 제품 사이트에서 참고할 화면을 모으고, 안 맞는 건 버려요. 고른 사이트 하나는 끝까지 옆에 띄워 두고 비교해요."],
+    en: ["Picks", "Collects screens from real product sites and drops what doesn't fit. The one it keeps stays open beside the work the whole time."],
   },
   {
-    ko: ["그려요", "코드를 짜기 전에 첫 화면 시안을 두세 장 그려요. 색만 바꾼 시안은 없어요. 배치부터 달라요."],
-    en: ["Sketches", "Two or three takes on the first screen before any code. Different layouts, not one layout in three colours."],
+    ko: ["그려요", "코드를 짜기 전에 첫 화면 시안을 두세 장 그리고 하나만 남겨요. 색만 바꾼 시안은 없어요. 배치부터 달라요."],
+    en: ["Sketches", "Two or three takes on the first screen before any code, then keeps one. Different layouts, not one layout in three colours."],
   },
   {
     ko: ["만들어요", "프로젝트의 진짜 코드로 화면을 만들고, 컴퓨터와 폰 크기로 찍어요."],
