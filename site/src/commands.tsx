@@ -83,7 +83,7 @@ const Box = styled.div`
 
   .line { display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 16px 10px 16px 16px; border-radius: 11px; background: rgb(255 255 255 / 0.04); min-height: 62px; }
   code { flex: 1; min-width: 0; font: 500 16px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ph { color: var(--code-ink-2); }
+  .ph { color: var(--code-ink-2); white-space: nowrap; }
   .copy { flex: none; border: 0; border-radius: 9px; padding: 0 14px; height: 32px; background: rgb(255 255 255 / 0.1); color: var(--code-ink); font: 600 13px/1 var(--font); cursor: pointer; transition: background 0.15s; }
   .copy:hover { background: rgb(255 255 255 / 0.16); }
 

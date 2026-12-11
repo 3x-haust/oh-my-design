@@ -3,34 +3,65 @@
   "name": "Oh My Design",
   "mount": "/oh-my-design",
   "order": 50,
-  "color": { "light": "#f4f2ed", "dark": "#121110" },
-  "icon": { "svg": "icon.svg", "png32": "icon-32.png", "touch": "icon-180.png" },
+  "color": {
+    "light": "#f4f2ed",
+    "dark": "#121110"
+  },
+  "icon": {
+    "svg": "icon.svg",
+    "png32": "icon-32.png",
+    "touch": "icon-180.png"
+  },
   "card": {
-    "line": ["사람처럼 디자인하는 AI예요.", "AI that designs like a human."],
-    "rest": ["한 줄로 요청하면 만들고, 맥락 없는 바깥 눈에게 보인 뒤 멈춰서 보여 줘요.", "Ask in one line. It makes the work, has a cold outside eye look at it, and stops to show you."],
-    "status": ["npm에 있어요", "On npm"],
-    "shot": { "light": "card-light.webp", "dark": "card-dark.webp", "width": 1080, "height": 700 },
+    "line": [
+      "AI가 만든 티, 이제 안 나요.",
+      "Your pages stop looking AI-made."
+    ],
+    "rest": [
+      "요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
+      "Write one line. It builds the screens, has a fresh reviewer look, and stops for you."
+    ],
+    "status": [
+      "npm에 있어요",
+      "On npm"
+    ],
+    "shot": {
+      "light": "card-light.webp",
+      "dark": "card-dark.webp",
+      "width": 1080,
+      "height": 700
+    },
     "stage": {
-      "light": "radial-gradient(90% 80% at 100% 0%, rgb(214 58 31 / 0.1) 0%, transparent 60%), linear-gradient(170deg, #f6f4ef, #ebe7df)",
-      "dark": "radial-gradient(90% 80% at 100% 0%, rgb(255 106 76 / 0.13) 0%, transparent 60%), linear-gradient(170deg, #1d1b19, #141312)"
+      "light": "radial-gradient(90% 120% at 100% 0%, #efe6d2 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, #f3d6d0 0%, transparent 60%), linear-gradient(140deg, #f7ebe8, #f4efe9 55%, #f2ede1)",
+      "dark": "radial-gradient(90% 120% at 100% 0%, rgb(214 176 116 / 0.22) 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, rgb(232 96 76 / 0.26) 0%, transparent 60%), linear-gradient(140deg, #2a1517, #1c1817 55%, #241e14)"
     }
   },
   "links": [],
   "pages": [
     {
       "path": "",
-      "title": ["Oh My Design: 사람처럼 디자인하는 AI", "Oh My Design: AI that designs like a human"],
+      "title": [
+        "Oh My Design: AI가 만든 티, 이제 안 나요",
+        "Oh My Design: your pages stop looking AI-made"
+      ],
       "description": [
-        "한 줄로 요청하면 새 마케팅 페이지, 여러 화면짜리 제품, 리디자인을 만들고, 맥락 없는 바깥 눈에게 보인 뒤 멈춰서 보여 줘요. Codex, Claude Code, Pi에서 돌아가요.",
-        "Ask in one line for a marketing page, a multi-screen product or a redesign. It makes the work, has a cold outside eye look at it, and stops to show you. Runs in Codex, Claude Code and Pi."
+        "Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요. 요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
+        "A design command for Claude Code, Codex and Pi. Write one line and it builds the screens, has a fresh reviewer look at them, and stops for you."
       ],
       "image": "og/home.png",
-      "imageAlt": ["Oh My Design: 사람처럼 디자인하는 AI", "Oh My Design: AI that designs like a human"],
+      "imageAlt": [
+        "Oh My Design: AI가 만든 티, 이제 안 나요",
+        "Oh My Design: your pages stop looking AI-made"
+      ],
       "schema": {
         "@type": "SoftwareApplication",
         "name": "Oh My Design",
         "applicationCategory": "DeveloperApplication",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "KRW"
+        },
         "license": "https://opensource.org/license/mit",
         "codeRepository": "https://github.com/3x-haust/oh-my-design"
       }

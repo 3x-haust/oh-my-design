@@ -24,7 +24,7 @@ const jobs = [
     `<body style="background:#f4f2ed;color:#171614;padding:72px 80px;display:flex;flex-direction:column;justify-content:space-between">
       <div style="display:flex;align-items:center;gap:14px">${mark("#171614", "#d63a1f", 52)}<b style="font-size:32px;letter-spacing:-0.02em">Oh My Design</b></div>
       <div>
-        <p style="font-size:76px;font-weight:750;letter-spacing:-0.045em;line-height:1.08">사람처럼<br>디자인하는 AI.</p>
+        <p style="font-size:76px;font-weight:750;letter-spacing:-0.045em;line-height:1.08">AI가 만든 티,<br>이제 안 나요.</p>
         <p style="margin-top:30px;display:inline-flex;align-items:center;gap:14px;padding:16px 22px;border-radius:14px;background:#1c1b19;color:#eeece6;font:500 24px ${mono}">/oh-my-design:ultradesign <span style="color:#8f8b83">&lt;요청&gt;</span></p>
       </div>
       <div style="position:absolute;right:-40px;top:150px;width:520px;height:340px;border-radius:18px;background:#fdfcf9;box-shadow:0 0 0 1px rgb(23 22 20 / .07),0 30px 60px -30px rgb(40 30 20 / .35);padding:56px 48px">
@@ -32,7 +32,7 @@ const jobs = [
           <svg style="position:absolute;left:-18px;top:-12px;width:calc(100% + 36px);height:calc(100% + 24px);overflow:visible" viewBox="0 0 100 48" preserveAspectRatio="none"><path d="M78 6 C60 -2 18 0 6 14 C-4 26 10 42 44 44 C78 46 100 34 96 20 C93 9 74 3 50 4" fill="none" stroke="#d63a1f" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
         </p>
         <p style="margin-top:18px;font-size:46px;font-weight:800;letter-spacing:-0.04em;line-height:1.06">Design faster.<br><span style="background:linear-gradient(90deg,#6b5cf6,#e256b9);-webkit-background-clip:text;color:transparent">Ship smarter.</span></p>
-        <p style="margin-top:34px;font-size:22px;font-weight:650;color:#d63a1f;letter-spacing:-0.02em">가장 큰 흔적: 제목 위 대문자 라벨</p>
+        <p style="margin-top:34px;font-size:22px;font-weight:650;color:#d63a1f;letter-spacing:-0.02em">AI 티: 제목 위 대문자 라벨</p>
       </div>
     </body>`,
   ],
@@ -59,7 +59,7 @@ for (const mode of ["light", "dark"]) {
   await page.waitForTimeout(3200);
   const png = join(tmp, `${mode}.png`);
   await page.screenshot({ path: png });
-  execFileSync("cwebp", ["-quiet", "-q", "84", "-resize", "1080", "700", png, "-o", join(site, `public/card-${mode}.webp`)]);
+  execFileSync("cwebp", ["-quiet", "-q", "84", png, "-o", join(site, `public/card-${mode}.webp`)]);
   await ctx.close();
 }
 await browser.close();

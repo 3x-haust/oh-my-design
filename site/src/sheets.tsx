@@ -18,7 +18,7 @@ export function DraftSheet() {
       <div className="d-body">
         <div className="d-copy">
           <p className="d-eyebrow">
-            <Marked shape="circle" delay={0.9} note={L("가장 큰 흔적: 제목 위 대문자 라벨", "Largest tell: the label over the heading")}>
+            <Marked shape="circle" delay={0.9} note={L("AI 티: 제목 위 대문자 라벨", "Giveaway: the label over the heading")}>
               NEW · FEATURES
             </Marked>
           </p>
@@ -88,7 +88,7 @@ const Draft = styled.div`
   .d-btn { padding: 1.4cqw 3cqw; border-radius: 99px; background: #6b5cf6; color: #fff; white-space: nowrap; }
   .d-more { color: #6b5cf6; white-space: nowrap; }
 
-  .d-prop { width: 25cqw; height: 31cqw; margin-top: 5cqw; border-radius: 3cqw; background: linear-gradient(160deg, #ece9ff, #fbe4f3); rotate: 7deg; padding: 4cqw 3cqw; display: grid; align-content: start; gap: 2cqw; box-shadow: 0 2cqw 4cqw -2cqw rgb(80 60 160 / 0.35); }
+  .d-prop { width: 25cqw; height: 31cqw; margin-top: 5cqw; border-radius: 3cqw; background: #ece9ff; rotate: 7deg; padding: 4cqw 3cqw; display: grid; align-content: start; gap: 2cqw; box-shadow: 0 2cqw 4cqw -2cqw rgb(80 60 160 / 0.35); }
   .d-prop i { height: 1.6cqw; border-radius: 99px; background: rgb(107 92 246 / 0.25); }
   .d-prop i:first-child { height: 9cqw; border-radius: 1.6cqw; background: rgb(107 92 246 / 0.18); }
 
@@ -99,7 +99,7 @@ const Draft = styled.div`
 
   .note { font-size: max(2.1cqw, 9.5px); }
 
-  [data-scheme="dark"] & .d-prop { background: linear-gradient(160deg, #2b2752, #3a2340); }
+  [data-scheme="dark"] & .d-prop { background: #2b2752; }
 `;
 
 type Layout = "template" | "split" | "object";
@@ -176,11 +176,11 @@ const Mini = styled.div`
 export function StopReport() {
   const L = useL();
   const rows: [string, string, number[], boolean?][] = [
-    [L("결과가 있는 곳, 여는 법", "Where the result is, how to open it"), "a", [72]],
-    [L("바깥 눈의 말, 그대로", "The cold eye's answer, verbatim"), "b", [92, 58], true],
-    [L("지난 사이클보다 나았는지", "Better than the last cycle or not"), "c", [30]],
-    [L("이번 사이클의 메모", "This cycle's memo"), "d", [84, 70, 44]],
-    [L("다음 사이클이 버리고 다시 만들 것", "What the next cycle throws away and rebuilds"), "e", [66]],
+    [L("결과가 있는 곳과 여는 법", "Where the result is and how to open it"), "a", [72]],
+    [L("리뷰어가 한 말 그대로", "What the reviewer said, word for word"), "b", [92, 58], true],
+    [L("지난번보다 나아졌는지", "Whether it beat the last try"), "c", [30]],
+    [L("이번에 배운 것", "What it learned this time"), "d", [84, 70, 44]],
+    [L("다음에 버리고 새로 만들 것", "What it will throw away next time"), "e", [66]],
   ];
   return (
     <Report>

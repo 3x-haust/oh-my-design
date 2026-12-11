@@ -35,8 +35,8 @@ export function OmdHome() {
             <Wordmark />
           </Link>
           <nav className="nav" aria-label={L("사이트", "Site")}>
-            <Link className="nav-hide" href="/oh-my-design#cycle">
-              {L("한 사이클", "A cycle")}
+            <Link className="nav-hide" href="/oh-my-design#how">
+              {L("만드는 순서", "How it works")}
             </Link>
             <Link href="/oh-my-design#install">{L("설치", "Install")}</Link>
             <a href={GITHUB}>GitHub</a>
@@ -50,17 +50,17 @@ export function OmdHome() {
       <main id="main">
         <section className="hero">
           <div className="hero-copy">
-            <motion.h1 {...enter(0)}>{L("사람처럼 디자인하는 AI.", "AI that designs like a human.")}</motion.h1>
+            <motion.h1 {...enter(0)}>{L<ReactNode>(<>AI가 만든 티,<br />이제 안 나요.</>, "Your pages stop looking AI-made.")}</motion.h1>
             <motion.p className="lede" {...enter(1)}>
               {L(
-                "한 줄로 요청하면 만들고, 맥락 없는 바깥 눈에게 보이고, 멈춰서 보여 줘요. 새 마케팅 페이지도, 여러 화면짜리 제품도, 지금 있는 서비스의 리디자인도요.",
-                "Ask in one line. It makes the work, has a cold outside eye look at it, and stops to show you. A new marketing page, a multi-screen product, or a redesign of a service you already run.",
+                "Oh My Design은 Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요. 요청을 한 줄 적으면 화면을 만들고, 처음 보는 리뷰어에게 보여 준 다음 멈춰요.",
+                "Oh My Design is a design command for Claude Code, Codex and Pi. Write one line. It builds the screens, has a reviewer who has never seen them take a look, and stops for you.",
               )}
             </motion.p>
             <motion.div className="hero-cmd" {...enter(2)}>
               <CommandBox id="hero" />
               <p className="hint">
-                {L("입력하는 건 이것뿐이에요. 나머지는 전부 그 안에서 돌아가요.", "That is the only thing you type. Everything else runs inside it.")}
+                {L("치는 건 이 줄 하나예요.", "This line is all you type.")}
               </p>
             </motion.div>
             <motion.div className="hero-links" {...enter(3)}>
@@ -77,13 +77,13 @@ export function OmdHome() {
           </motion.div>
         </section>
 
-        <Section id="cycle">
+        <Section id="how">
           <motion.div className="head" {...rise}>
-            <h2>{L("한 사이클은 디자이너 순서대로 가요.", "A cycle works in a designer's order.")}</h2>
+            <h2>{L("디자이너가 일하는 순서 그대로 해요.", "It works the way a designer does.")}</h2>
             <p>
               {L(
-                "이 일은 OMD 이름으로 나가고, OMD가 계속 고쳐 나갈 거예요. 그래서 평범하게 나왔으면 다듬지 않고 버린 뒤 다시 짜요.",
-                "The work ships under its name and it maintains it. So if what it made is ordinary, it does not polish it: it throws it away and recomposes.",
+                "평범하게 나오면 붙잡고 다듬지 않아요. 버리고 처음부터 다시 짜요.",
+                "If it comes out ordinary, it doesn't polish it. It throws it away and starts over.",
               )}
             </p>
           </motion.div>
@@ -99,11 +99,11 @@ export function OmdHome() {
 
         <Section className="stop">
           <motion.div className="head" {...rise}>
-            <h2>{L("그리고 멈춰요.", "Then it stops.")}</h2>
+            <h2>{L("그리고 멈춰서 보여 줘요.", "Then it stops and shows you.")}</h2>
             <p>
               {L(
-                "멈추면 다섯 가지를 보여 줘요. 이번이 지난 사이클보다 낫지 않으면, 지난 결과를 다시 결과로 되돌려 놓아요.",
-                "When it stops it shows you five things. If this cycle was not better than the last, the last cycle's work is restored as the result.",
+                "계속할지만 정하면 돼요. 지난번보다 나빠졌으면 지난번 결과로 되돌려 놔요.",
+                "All you decide is whether to keep going. If a new try came out worse, it puts the last one back.",
               )}
             </p>
           </motion.div>
@@ -122,7 +122,7 @@ export function OmdHome() {
                 ))}
               </ul>
               <p className="replies-foot">
-                {L("디자인 선택은 전부 OMD가 해요. 사람은 계속할지만 정해요.", "Every design choice is OMD's. You decide only whether to go on.")}
+                {L("디자인은 전부 Oh My Design이 정해요. 고를 건 계속할지 하나예요.", "Every design call is its own. Yours is only whether to keep going.")}
               </p>
             </motion.div>
           </div>
@@ -130,37 +130,37 @@ export function OmdHome() {
 
         <Section className="fresh">
           <motion.div className="head" {...rise}>
-            <h2>{L("다음 사이클은 빈 대화에서 시작해요.", "Each cycle starts from a clean conversation.")}</h2>
+            <h2>{L("다시 만들 땐 새 대화에서 시작해요.", "Every new try starts in a fresh chat.")}</h2>
             <p>
               {L(
-                "가져가는 건 짧은 메모, 살아남은 에셋, 처음에 고른 완성작뿐이에요. 요청과 프로젝트의 실제 재료에서 다시 풀어요.",
-                "It carries only the memo, the surviving assets and the chosen finished work. It solves the request again from the project's real material.",
+                "앞에서 가져가는 건 짧은 메모, 남길 그림, 참고하던 사이트뿐이에요. 그래서 고쳐 쓰지 않고 정말 새로 만들어요.",
+                "It carries over a short note, the images worth keeping and the reference site. Nothing else, so each try is a real redo, not a patch.",
               )}
             </p>
           </motion.div>
           <div className="cycles">
             <motion.figure {...item(0)}>
               <CycleSheet layout="template" marked />
-              <figcaption>{L("사이클 1", "Cycle 1")}</figcaption>
+              <figcaption>{L("첫 번째", "First try")}</figcaption>
             </motion.figure>
             <Carry />
             <motion.figure {...item(1)}>
               <CycleSheet layout="split" marked />
-              <figcaption>{L("사이클 2", "Cycle 2")}</figcaption>
+              <figcaption>{L("두 번째", "Second try")}</figcaption>
             </motion.figure>
             <Carry />
             <motion.figure {...item(2)}>
               <CycleSheet layout="object" />
-              <figcaption>{L("사이클 3", "Cycle 3")}</figcaption>
+              <figcaption>{L("세 번째", "Third try")}</figcaption>
             </motion.figure>
           </div>
           <motion.p className="fresh-note" {...rise}>
             {L(
               <>
-                Pi에서는 새 세션이 저절로 열려요. Claude Code나 Codex에서는 <code>/clear</code>를 하거나 새 채팅을 열고 같은 명령을 다시 쳐요.
+                Pi에서는 새 대화가 알아서 열려요. Claude Code나 Codex에서는 <code>/clear</code>를 치거나 새 채팅을 열고 같은 명령을 다시 쳐요.
               </>,
               <>
-                On Pi the fresh session opens by itself. On Claude Code or Codex, run <code>/clear</code> or open a new chat and type the command again.
+                On Pi the fresh chat opens by itself. In Claude Code or Codex, run <code>/clear</code> or open a new chat and type the same command.
               </>,
             )}
           </motion.p>
@@ -168,11 +168,11 @@ export function OmdHome() {
 
         <Section className="tells">
           <motion.div className="head" {...rise}>
-            <h2>{L("템플릿이 넣었을 것부터 빼요.", "What a template would have put there goes first.")}</h2>
+            <h2>{L("템플릿에서 본 것 같은 건 먼저 빼요.", "Anything that looks like a template goes first.")}</h2>
             <p>
               {L(
-                "만든 화면을 고른 완성작 옆에 두고 보며 덜어 내요. 아래 여섯 가지는 페이지 내용이 꼭 필요로 할 때만 남아요. 이 페이지에서는 보기로만 썼어요.",
-                "It sets its screens beside the chosen work and subtracts. These six stay only when the page's content needs them. On this page they appear only as examples.",
+                "아래 여섯 개는 페이지에 꼭 필요할 때만 남겨요. 이 페이지에서도 보기로만 썼어요.",
+                "These six stay only when the page really needs them. This page uses them only as examples.",
               )}
             </p>
           </motion.div>
@@ -189,10 +189,10 @@ export function OmdHome() {
           <motion.p className="tells-note" {...rise}>
             {L(
               <>
-                <code>omd thin check</code>는 깨진 레이아웃, 화면 밖으로 나간 글자, 안 눌리는 버튼을 찾고, 잴 수 있는 흔적은 이름까지 짚어 줘요.
+                <code>omd thin check</code>는 깨진 레이아웃, 화면 밖으로 나간 글자, 안 눌리는 버튼을 찾아요. 제목 위 라벨이나 링크 화살표처럼 잴 수 있는 건 이름까지 짚어 줘요.
               </>,
               <>
-                <code>omd thin check</code> finds broken layout, text off the edge and dead controls, and names the tells it can measure.
+                <code>omd thin check</code> finds broken layouts, text running off the edge and buttons that do nothing. It also names the template habits it can measure, like a label above a heading or an arrow on a link.
               </>,
             )}
           </motion.p>
@@ -204,38 +204,38 @@ export function OmdHome() {
               <h2>{L("설치", "Install")}</h2>
               <p>
                 {L(
-                  "Codex, Claude Code, Pi 호환 에이전트에서 돌아가요. MIT 라이선스예요.",
-                  "Runs in Codex, Claude Code and Pi-compatible agents. MIT licensed.",
+                  "Claude Code, Codex, Pi에서 써요. MIT 라이선스예요.",
+                  "Works in Claude Code, Codex and Pi. MIT licensed.",
                 )}
               </p>
               <ul className="facts">
                 <li>
                   {L(
                     <>
-                      npm의 스코프 없는 <code>oh-my-design</code>은 다른 프로젝트예요.
+                      npm에 있는 스코프 없는 <code>oh-my-design</code>은 다른 사람 프로젝트예요.
                     </>,
                     <>
-                      The unscoped <code>oh-my-design</code> package on npm is unrelated.
-                    </>,
-                  )}
-                </li>
-                <li>
-                  {L(
-                    <>
-                      <code>oh-my-design uninstall</code>은 호스트 설치만 되돌리고, 프로젝트의 <code>.omd/</code> 기록은 지우지 않아요.
-                    </>,
-                    <>
-                      <code>oh-my-design uninstall</code> reverses host installation without deleting a project's <code>.omd/</code> records.
+                      The unscoped <code>oh-my-design</code> package on npm is someone else's.
                     </>,
                   )}
                 </li>
                 <li>
                   {L(
                     <>
-                      브라우저는 지원되는 Darwin arm64, Linux x64에서 검증된 <code>browser-rs</code>를 먼저 쓰고, 아니면 Playwright + Chromium을 써요. Chromium이 없으면 <code>npx playwright install chromium</code>.
+                      <code>oh-my-design uninstall</code>은 설치만 되돌려요. 프로젝트의 <code>.omd/</code> 기록은 그대로 둬요.
                     </>,
                     <>
-                      It prefers its verified <code>browser-rs</code> provider on supported Darwin arm64 and Linux x64 hosts and falls back to Playwright + Chromium. If Chromium is missing, run <code>npx playwright install chromium</code>.
+                      <code>oh-my-design uninstall</code> removes the install and leaves your project's <code>.omd/</code> records alone.
+                    </>,
+                  )}
+                </li>
+                <li>
+                  {L(
+                    <>
+                      브라우저는 Darwin arm64와 Linux x64에서 <code>browser-rs</code>를 먼저 쓰고, 안 되면 Playwright와 Chromium을 써요. Chromium이 없으면 <code>npx playwright install chromium</code>을 실행해요.
+                    </>,
+                    <>
+                      On Darwin arm64 and Linux x64 it drives the browser with <code>browser-rs</code>, otherwise with Playwright and Chromium. If Chromium is missing, run <code>npx playwright install chromium</code>.
                     </>,
                   )}
                 </li>
@@ -264,7 +264,7 @@ export function OmdHome() {
             <Wordmark />
           </Link>
         }
-        line={L("사람처럼 디자인하는 AI예요.", "AI that designs like a human.")}
+        line={L("Claude Code, Codex, Pi에서 쓰는 디자인 명령이에요.", "A design command for Claude Code, Codex and Pi.")}
         nav={
           <>
             <Link href="/oh-my-design#install">{L("설치", "Install")}</Link>
@@ -284,55 +284,55 @@ function Carry() {
   const L = useL();
   return (
     <motion.div className="carry" {...item(1)}>
-      <span>{L("메모", "Memo")}</span>
-      <span>{L("에셋", "Assets")}</span>
-      <span>{L("완성작", "Reference")}</span>
+      <span>{L("메모", "Note")}</span>
+      <span>{L("그림", "Images")}</span>
+      <span>{L("참고 사이트", "Reference")}</span>
     </motion.div>
   );
 }
 
 const steps: { ko: [string, string]; en: [string, string] }[] = [
   {
-    ko: ["읽어요", "README, 로고, 쓰는 말, 실제 데이터, 제품 자체를 먼저 읽어요. 리디자인이면 지금 화면을 찍고 사람들이 쓰는 대로 끝까지 써 봐요."],
-    en: ["Reads", "The README, logo, words, data and the product itself come first. For a redesign it captures the screens and uses them as people do, end to end."],
+    ko: ["읽어요", "README, 로고, 쓰는 말, 실제 데이터부터 봐요. 있는 서비스를 고치는 일이면 지금 화면을 찍고 처음부터 끝까지 직접 써 봐요."],
+    en: ["Reads", "The README, logo, wording and real data come first. For a redesign it screenshots your screens and uses them start to finish."],
   },
   {
-    ko: ["모아요", "실제 제품 사이트에서 레퍼런스를 모아요. 이미지 한 장에 일 하나씩이에요. 완성작 하나를 골라 끝까지 옆에 둬요."],
-    en: ["Gathers", "References from real products' sites, one job per image. One real finished work is chosen and kept beside it to the end."],
+    ko: ["모아요", "실제 제품 사이트에서 참고할 화면을 모아요. 잘 만든 사이트 하나는 끝까지 옆에 띄워 두고 비교해요."],
+    en: ["Collects", "References from real product sites. One well-made site stays open beside the work the whole time."],
   },
   {
-    ko: ["그려요", "코드 전에 첫 화면 시안을 두세 장 그려요. 색이 아니라 내용과 형태의 관계가 서로 달라요."],
-    en: ["Draws", "Before code, two or three comps of the first screen. Each is a different relationship between content and form, not a different palette."],
+    ko: ["그려요", "코드를 짜기 전에 첫 화면 시안을 두세 장 그려요. 색만 바꾼 시안은 없어요. 배치부터 달라요."],
+    en: ["Sketches", "Two or three takes on the first screen before any code. Different layouts, not one layout in three colours."],
   },
   {
-    ko: ["만들어요", "핵심 화면을 프로젝트의 실제 코드로 만들고, 데스크톱과 폰 폭으로 렌더해요."],
-    en: ["Builds", "The key screens in the project's real code, rendered at desktop and phone width."],
+    ko: ["만들어요", "프로젝트의 진짜 코드로 화면을 만들고, 컴퓨터와 폰 크기로 찍어요."],
+    en: ["Builds", "The screens go into your project's real code, then get screenshotted at desktop and phone width."],
   },
   {
-    ko: ["보여요", "캡처와 완성작 하나만 보는 새 리뷰어가, 시니어 디자이너가 만들지 않았다는 가장 큰 흔적을 짚어요."],
-    en: ["Shows", "A fresh reviewer that sees only the captures and one real finished work names the largest sign a senior designer did not make it."],
+    ko: ["보여 줘요", "스크린샷만 받은 새 리뷰어가 사람 디자이너가 안 만든 것 같은 곳을 딱 하나 짚어요."],
+    en: ["Shows", "A reviewer who gets only the screenshots points at the one spot that least looks like a designer made it."],
   },
 ];
 
 const replies: { cmd: [string, string]; ko: string; en: string }[] = [
-  { cmd: ["one more", "one more"], ko: "한 사이클 더 돌고 다시 멈춰요.", en: "Runs one more cycle and stops again." },
+  { cmd: ["one more", "one more"], ko: "한 번 더 만들고 다시 멈춰요.", en: "Makes one more try and stops again." },
   {
     cmd: ["continue", "continue"],
-    ko: "바깥 눈이 더 찾을 게 없거나, 지난번보다 낫지 않거나, 세 번째 사이클에 이를 때까지 계속해요.",
-    en: "Keeps going until the cold eye finds nothing, a cycle is not better than the one before, or cycle 3 is reached.",
+    ko: "리뷰어가 더 짚을 게 없거나, 지난번보다 안 나아지거나, 세 번째까지 만들면 멈춰요.",
+    en: "Keeps going until the reviewer has nothing to point at, a try doesn't beat the last one, or it has made three.",
   },
   {
     cmd: ["continue without stopping: <요청>", "continue without stopping: <request>"],
-    ko: "처음부터 멈추지 않고 도는 새 요청을 시작해요.",
-    en: "Starts a request that runs that way from the beginning.",
+    ko: "처음부터 안 멈추고 끝까지 가는 새 요청이에요.",
+    en: "Starts a new request that never stops to ask.",
   },
 ];
 
 const tells: { key: string; ko: string; en: string; specimen: ReactNode }[] = [
   {
     key: "label",
-    ko: "제목 위 영어·대문자 라벨",
-    en: "English or all-caps labels over headings",
+    ko: "제목 위에 붙은 영어 대문자 라벨",
+    en: "An all-caps label above the heading",
     specimen: (
       <div className="sp sp-label">
         <span className="sp-eyebrow">
@@ -346,8 +346,8 @@ const tells: { key: string; ko: string; en: string; specimen: ReactNode }[] = [
   },
   {
     key: "number",
-    ko: "섹션 번호",
-    en: "Section numbers",
+    ko: "섹션마다 붙은 번호",
+    en: "A number on every section",
     specimen: (
       <div className="sp sp-number">
         <span className="sp-num">
@@ -361,8 +361,8 @@ const tells: { key: string; ko: string; en: string; specimen: ReactNode }[] = [
   },
   {
     key: "colour",
-    ko: "다른 색으로 칠한 제목 둘째 줄",
-    en: "A headline's second line in another colour",
+    ko: "색만 바꾼 제목 둘째 줄",
+    en: "A second headline line in another colour",
     specimen: (
       <div className="sp sp-colour">
         <span className="sp-h">Build faster.</span>
@@ -376,8 +376,8 @@ const tells: { key: string; ko: string; en: string; specimen: ReactNode }[] = [
   },
   {
     key: "arrow",
-    ko: "링크 끝 화살표",
-    en: "Arrow glyphs on links",
+    ko: "링크 끝에 붙은 화살표",
+    en: "An arrow at the end of a link",
     specimen: (
       <div className="sp sp-arrow">
         <span className="sp-link">
@@ -391,8 +391,8 @@ const tells: { key: string; ko: string; en: string; specimen: ReactNode }[] = [
   },
   {
     key: "caption",
-    ko: "작업을 설명하거나 변명하는 캡션",
-    en: "Captions that explain or excuse the work",
+    ko: "작업을 변명하는 설명 글",
+    en: "A caption that apologises for the work",
     specimen: (
       <div className="sp sp-caption">
         <i className="sp-img" />
@@ -406,8 +406,8 @@ const tells: { key: string; ko: string; en: string; specimen: ReactNode }[] = [
   },
   {
     key: "tilt",
-    ko: "효과로 기울인 소품",
-    en: "Props tilted for effect",
+    ko: "괜히 기울여 놓은 카드",
+    en: "A card tilted for no reason",
     specimen: (
       <div className="sp sp-tilt">
         <Marked shape="circle" delay={0.55}>
@@ -530,8 +530,8 @@ const Root = styled.div`
   .sp-caption { justify-items: center; gap: 12px; }
   .sp-img { display: block; width: 150px; height: 86px; border-radius: 8px; background: var(--bar); }
   .sp-cap { font-size: 12.5px; font-style: italic; color: var(--ink-3); }
-  .sp-card { display: block; width: 96px; height: 116px; border-radius: 14px; background: linear-gradient(160deg, #ece9ff, #fbe4f3); rotate: -9deg; box-shadow: 0 14px 30px -12px rgb(80 60 160 / 0.4); }
-  &[data-scheme="dark"] .sp-card { background: linear-gradient(160deg, #2b2752, #3a2340); }
+  .sp-card { display: block; width: 96px; height: 116px; border-radius: 14px; background: #ece9ff; rotate: -9deg; box-shadow: 0 14px 30px -12px rgb(80 60 160 / 0.4); }
+  &[data-scheme="dark"] .sp-card { background: #2b2752; }
   .tells-note { margin-top: 32px; max-width: 44em; color: var(--ink-2); font-size: 15.5px; }
 
   .install-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 64px; align-items: start; padding-top: 56px; border-top: 1px solid var(--line-2); }
