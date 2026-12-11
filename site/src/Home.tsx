@@ -6,8 +6,9 @@ import { fonts, Link, motionPresets, SiteFooter, usePrefs, useRoute } from "@axo
 
 import { CommandBox, InstallTabs } from "./commands";
 import { omd } from "./design";
-import { GITHUB, Mark, Marked, NPM, PenNote, PenStroke, useL, Wordmark } from "./pen";
+import { GITHUB, Mark, Marked, NPM, PenNote, useL, Wordmark } from "./pen";
 import { Root } from "./style";
+import { Beside, RefBoard } from "./board";
 import { CycleSheet, StopReport } from "./sheets";
 
 const { enter, rise, item } = motionPresets;
@@ -57,10 +58,10 @@ export function OmdHome() {
         </Link>
         <div className="mast-rule" />
         <nav className="mast-nav" aria-label={L("사이트", "Site")}>
+          <Link href="/oh-my-design#refs">{L("레퍼런스", "References")}</Link>
+          <Link className="nav-hide" href="/oh-my-design#beside">{L("옆에 두기", "Side by side")}</Link>
           <Link href="/oh-my-design#how">{L("만드는 순서", "How it works")}</Link>
-          <Link href="/oh-my-design#stop">{L("멈추면", "When it stops")}</Link>
-          <Link className="nav-hide" href="/oh-my-design#fresh">{L("새 대화", "Fresh chat")}</Link>
-          <Link className="nav-hide" href="/oh-my-design#cut">{L("빼는 것", "What goes")}</Link>
+          <Link className="nav-hide" href="/oh-my-design#stop">{L("멈추면", "When it stops")}</Link>
           <Link href="/oh-my-design#install">{L("설치", "Install")}</Link>
           <a href={GITHUB}>GitHub</a>
         </nav>
@@ -72,11 +73,11 @@ export function OmdHome() {
             <motion.h1 {...enter(0)}>
               {L<ReactNode>(
                 <>
-                  AI 국민 디자인,
+                  사람처럼
                   <br />
-                  이제 그만 봐도 돼요.
+                  디자인하는 AI
                 </>,
-                "No more AI-default design.",
+                "AI that designs like a person.",
               )}
             </motion.h1>
             <PenNote className="stet" delay={0.6}>
@@ -92,19 +93,9 @@ export function OmdHome() {
                 </PenNote>
               </span>
               <span className="deck-real">
-                {L("Oh My Design은 사람처럼 디자인하는 AI예요. Claude Code, Codex, Pi에서 써요.", "Oh My Design is AI that designs like a person. It runs in Claude Code, Codex and Pi.")}
+                {L("디자이너처럼 레퍼런스부터 찾아요. 한 장에 한 가지씩 보고, 쓸 것만 남기고 나머지는 버려요.", "Like a designer, it starts with references. One job per image: it keeps the few that fit and throws out the rest.")}
               </span>
             </motion.p>
-            <motion.div className="cols" {...enter(2)}>
-              <p className="drop">
-                {L(
-                  "디자이너처럼 레퍼런스부터 찾아요. 실제 제품 사이트를 뒤져 참고할 화면을 고르고, 안 맞는 건 버려요.",
-                  "It starts where designers start: references. It digs through real product sites, keeps what fits and throws out the rest.",
-                )}
-              </p>
-              <p>{L("시안은 두세 장 그려 보고 하나만 골라요. 평범하게 나오면 다듬지 않고 버린 뒤 다시 짜요.", "It sketches two or three takes and keeps one. If the result comes out ordinary, it doesn't polish it. It starts over.")}</p>
-              <p>{L("다 만들면 처음 보는 리뷰어에게 보여 주고 멈춰요. 계속할지만 정하면 돼요.", "When it's done, a reviewer who has never seen it takes a look, and it stops for you. You only decide whether to keep going.")}</p>
-            </motion.div>
           </div>
 
           <motion.aside className="rail" {...enter(3)}>
@@ -124,25 +115,47 @@ export function OmdHome() {
                 {L("GitHub에서 보기", "View on GitHub")}
               </a>
             </div>
-            <blockquote className="pull">
-              <p>{L("지난번보다 나빠졌으면 지난번 결과로 되돌려 놔요.", "If a new try came out worse, it puts the last one back.")}</p>
-            </blockquote>
           </motion.aside>
         </section>
 
+        <section className="paper proof" aria-label={L("레퍼런스 보드", "Reference board")}>
+          <RefBoard />
+        </section>
+
+        <section className="paper sec" id="refs">
+          <motion.h2 {...rise}>{L("한 장에는 한 가지만 봐요.", "One image, one job.")}</motion.h2>
+          <motion.p className="sub wide" {...rise}>
+            {L(
+              "README, 로고, 쓰는 말, 실제 데이터를 먼저 읽고 레퍼런스를 찾아요. 글꼴 짝, 그리드, 물건 다루는 법, 데이터 보여 주는 법처럼 이미지마다 할 일을 하나씩 붙여서 남겨요.",
+              "It reads the README, logo, wording and real data first, then looks for references. Each image it keeps gets one job: a type pairing, a grid, an object treatment, a way of showing data.",
+            )}
+          </motion.p>
+          <ul className="ref-cols">
+            {refCols.map((c, i) => (
+              <motion.li key={c.en[0]} {...item(i)}>
+                <h3>{L(c.ko[0], c.en[0])}</h3>
+                <p>{L(c.ko[1], c.en[1])}</p>
+              </motion.li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="paper sec" id="beside">
+          <motion.h2 {...rise}>{L("고른 완성작 하나는 끝까지 옆에 둬요.", "One finished work stays beside it to the end.")}</motion.h2>
+          <motion.p className="sub wide" {...rise}>
+            {L(
+              "첫 번째 시도에서 실제로 완성된 작품 하나를 골라 찍어 둬요. 있는 서비스를 고칠 때는 같은 일을 잘 정리한 제품을 고르고, 생김새는 가져오지 않아요.",
+              "On the first try it picks one real finished work and captures it. For a redesign it picks a product that organises the same work well, and leaves its look behind.",
+            )}
+          </motion.p>
+          <Beside />
+        </section>
+
         <section className="paper sec" id="how">
-          <motion.h2 {...rise}>{L("디자이너가 레퍼런스를 고르고 버리는 방식 그대로예요.", "It finds, keeps and throws out references the way a designer does.")}</motion.h2>
+          <motion.h2 {...rise}>{L("그다음은 디자이너가 하는 순서 그대로예요.", "Then it works the way a designer does.")}</motion.h2>
           <ol className="steps">
             {steps.map((s, i) => (
               <motion.li key={s.ko[0]} {...item(i)}>
-                {i === steps.length - 1 && (
-                  <>
-                    <PenStroke shape="bracket" delay={0.6} className="step-bracket x" />
-                    <PenNote className="step-note" delay={0.9}>
-                      {L("여기가 핵심이에요", "the part that matters")}
-                    </PenNote>
-                  </>
-                )}
                 <h3>{L(s.ko[0], s.en[0])}</h3>
                 <p>{L(s.ko[1], s.en[1])}</p>
               </motion.li>
@@ -314,24 +327,35 @@ export function OmdHome() {
 
 const steps: { ko: [string, string]; en: [string, string] }[] = [
   {
-    ko: ["읽어요", "README, 로고, 쓰는 말, 실제 데이터부터 봐요. 있는 서비스를 고치는 일이면 지금 화면을 찍고 처음부터 끝까지 직접 써 봐요."],
-    en: ["Reads", "The README, logo, wording and real data come first. For a redesign it screenshots your screens and uses them start to finish."],
-  },
-  {
-    ko: ["골라요", "실제 제품 사이트에서 참고할 화면을 모으고, 안 맞는 건 버려요. 고른 사이트 하나는 끝까지 옆에 띄워 두고 비교해요."],
-    en: ["Picks", "Collects screens from real product sites and drops what doesn't fit. The one it keeps stays open beside the work the whole time."],
-  },
-  {
     ko: ["그려요", "코드를 짜기 전에 첫 화면 시안을 두세 장 그리고 하나만 남겨요. 색만 바꾼 시안은 없어요. 배치부터 달라요."],
-    en: ["Sketches", "Two or three takes on the first screen before any code, then keeps one. Different layouts, not one layout in three colours."],
+    en: ["Sketches", "Two or three comps of the first screen before any code, then it keeps one. Different layouts, not one layout in three colours."],
   },
   {
-    ko: ["만들어요", "프로젝트의 진짜 코드로 화면을 만들고, 컴퓨터와 폰 크기로 찍어요."],
-    en: ["Builds", "The screens go into your project's real code, then get screenshotted at desktop and phone width."],
+    ko: ["만들어요", "프로젝트의 진짜 코드로 화면을 만들고, 컴퓨터와 폰 크기로 찍어요. 평범하게 나오면 다듬지 않고 버린 뒤 다시 짜요."],
+    en: ["Builds", "The screens go into your project's real code and get shot at desktop and phone width. If they come out ordinary, it starts over instead of polishing."],
+  },
+  {
+    ko: ["덜어 내요", "템플릿이 넣었을 법한 것부터 빼요. 이 페이지에 꼭 필요한 것만 남겨요."],
+    en: ["Subtracts", "What a template would have put there goes first. Only what this page needs stays."],
   },
   {
     ko: ["보여 줘요", "스크린샷만 받은 새 리뷰어가 사람 디자이너가 안 만든 것 같은 곳을 딱 하나 짚어요."],
     en: ["Shows", "A reviewer who gets only the screenshots points at the one spot that least looks like a designer made it."],
+  },
+];
+
+const refCols: { ko: [string, string]; en: [string, string] }[] = [
+  {
+    ko: ["어디서 찾나요", "실제 제품 사이트와 Dribbble, Cosmos, siteinspire에서 찾아요. 검색 결과는 한 장으로 모아 한눈에 봐요."],
+    en: ["Where it looks", "Real products' own sites, plus Dribbble, Cosmos and siteinspire. Search results come back as one image to look over."],
+  },
+  {
+    ko: ["안 여는 곳", "robots.txt로 AI를 막은 사이트는 열지 않아요. 그래서 Pinterest, Behance, Are.na, Godly는 아예 찾지 않아요."],
+    en: ["Where it won't go", "A site whose robots.txt asks AI agents to stay out stays closed. That's why Pinterest, Behance, Are.na and Godly aren't searched at all."],
+  },
+  {
+    ko: ["가져오지 않는 것", "레퍼런스의 그림, 문구, 로고는 쓰지 않아요. 글꼴과 이미지는 자유 라이선스이거나 직접 만든 것만 써요."],
+    en: ["What it never takes", "No pixels, copy or logos from a reference. Fonts and images are free-licensed or made for the project."],
   },
 ];
 
