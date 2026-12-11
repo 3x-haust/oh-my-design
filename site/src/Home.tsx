@@ -104,12 +104,8 @@ export function OmdHome() {
             </motion.div>
           </div>
 
-          <motion.figure className="work" {...enter(2)}>
-            <div className="frame">
-              <Capture src={s.after} on={view === "after"} alt={L("Oh My Design이 다시 만든 Ondra 소개 페이지 첫 화면", "Ondra’s page as Oh My Design rebuilt it, first screen")} />
-              <Capture src={s.before} on={view === "before"} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} />
-            </div>
-            <div className="work-foot">
+          <motion.figure className="cols work" {...enter(2)}>
+            <div className="work-side">
               <figcaption className="small">{L("Ondra 소개 페이지를 한 줄로 맡겨서 나온 첫 화면이에요.", "Ondra’s page, given to it in one line. This is the first try.")}</figcaption>
               <div className="flip" role="group" aria-label={L("전후 비교", "Before and after")}>
                 <button type="button" aria-pressed={view === "before"} onClick={() => setView("before")}>
@@ -119,6 +115,10 @@ export function OmdHome() {
                   {L("첫 결과", "First try")}
                 </button>
               </div>
+            </div>
+            <div className="frame">
+              <Capture src={s.after} on={view === "after"} alt={L("Oh My Design이 다시 만든 Ondra 소개 페이지 첫 화면", "Ondra’s page as Oh My Design rebuilt it, first screen")} />
+              <Capture src={s.before} on={view === "before"} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} />
             </div>
           </motion.figure>
         </section>

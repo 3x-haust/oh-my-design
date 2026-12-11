@@ -51,8 +51,9 @@ export const Root = styled.div`
   .frame picture { position: absolute; inset: 0; transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
   .frame picture[data-on="false"] { opacity: 0; }
   .frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; filter: var(--shot-dim); }
-  .work-foot { display: flex; align-items: baseline; gap: 24px; margin-top: 14px; }
-  .flip { display: flex; gap: 20px; margin-left: auto; }
+  .work-side { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+  .work-side figcaption { max-width: 17em; text-wrap: balance; }
+  .flip { display: flex; gap: 20px; }
   .flip button { padding: 4px 0; border: 0; background: none; color: var(--ink-3); font: 400 14px/1.5 var(--font); letter-spacing: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: transparent; transition: color 0.15s, text-decoration-color 0.15s; }
   .flip button:hover { color: var(--ink-2); }
   .flip button[aria-pressed="true"] { color: var(--ink); text-decoration-color: var(--ink); }
@@ -86,6 +87,9 @@ export const Root = styled.div`
     .section { gap: 32px; }
     .section-head { position: static; }
     .hero-side, &[data-lang="en"] .hero-side { padding-top: 0; }
+    .work { gap: 16px; }
+    .work-side { order: 2; gap: 4px; }
+    .work-side figcaption { max-width: none; }
   }
 
   @media (max-width: 640px) {
@@ -99,9 +103,7 @@ export const Root = styled.div`
     h1 { font-size: 36px; }
     .hero-type { gap: 18px; }
     .work { margin-top: 32px; }
-    .frame { aspect-ratio: 390 / 484; }
-    .work-foot { flex-direction: column; gap: 4px; margin-top: 18px; }
-    .flip { margin-left: 0; }
+    .frame { width: 76%; margin-left: auto; aspect-ratio: 390 / 484; }
     .section { padding-top: 104px; }
     h2 { font-size: 26px; margin-top: 0; }
     .section-head p { margin-top: 16px; }
