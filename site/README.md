@@ -14,6 +14,7 @@ The Oh My Design page at https://axolotl.zip/oh-my-design. It is not a site of i
 
 Keep `oh-my-design` and `axolotl` side by side (`~/Personal/oh-my-design`, `~/Personal/axolotl`). `npm run dev` in axolotl links this folder, so edits here show up live at http://localhost:4180/oh-my-design.
 
+- Headline face: Gowun Batang (OFL, `public/fonts/OFL.txt`). `bash site/scripts/font.sh` (settings in `site/scripts/font.env`) rebuilds it with every character used in `src/` and `project.json`. Rerun it after changing copy.
 - `node site/scripts/share-images.mjs`: redraws `public/og/home.png` and the PNG icons, and shoots the company-page card from the running dev server (`SITE_URL`, default http://localhost:4180).
 
 A push to `main` that touches `site/` runs `.github/workflows/site.yml`. It writes this commit into axolotl's `projects.json`, and that commit deploys axolotl.zip.
