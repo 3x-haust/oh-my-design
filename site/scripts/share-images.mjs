@@ -15,21 +15,34 @@ const base = `${face(400)}${face(700)}*{margin:0;box-sizing:border-box}html,body
 const mark = (ink, pen, size) =>
   `<svg viewBox="0 0 64 64" width="${size}" height="${size}"><circle cx="32" cy="33" r="6.5" fill="${ink}"/><path d="M47 14 C36 7 15 10 9 24 C3 38 14 52 32 53 C50 54 60 43 57 29 C55 18 43 12 27 15" fill="none" stroke="${pen}" stroke-width="5" stroke-linecap="round"/></svg>`;
 const ink = "#2b0f0d";
-const row = (n, text, size, pad) =>
-  `<div style="display:grid;grid-template-columns:44px 1fr;align-items:baseline;border-bottom:1.5px solid ${ink};padding:${pad}px 0 ${Math.round(pad * 0.7)}px"><span style="font:500 15px/1 ${font};color:#c2301a">${n}</span><span style="font:700 ${size}px/1 'Galmuri11';white-space:nowrap">${text}</span></div>`;
-const og = (rows) => `<body style="background:#f2d7d0;color:${ink};position:relative;overflow:hidden">
-      <div style="position:absolute;left:56px;top:48px;display:flex;align-items:center;gap:10px;font:500 22px/1 ${font};letter-spacing:-0.01em">${mark(ink, "#c2301a", 26)}Oh My Design</div>
-      <div style="position:absolute;left:56px;right:56px;bottom:44px">${rows.map(([t, s, p], i) => row(i + 1, t, s, p)).join("")}</div>
+const vars = `--page:#f2d7d0;--paper:#f8e9e4;--ink:#2b0f0d;--ink-2:#5c2f29;--ink-3:#8a5a51;--line:rgb(43 15 13 / 0.14);--line-2:rgb(43 15 13 / 0.34);--mark:#c2301a;--display:'Galmuri11',monospace;--mono:ui-monospace,Menlo,monospace;--font:${font}`;
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const figure = {};
+for (const lang of ["ko", "en"]) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript((lang) => {
+    localStorage.setItem("axolotl-prefs", JSON.stringify({ state: { mode: "light", lang }, version: 0 }));
+    localStorage.setItem("axolotl-consent", JSON.stringify({ state: { choice: "denied" }, version: 0 }));
+  }, lang);
+  const page = await ctx.newPage();
+  await page.goto(`${live}/oh-my-design`, { waitUntil: "networkidle" });
+  figure[lang] = await page.$eval("svg.exploded:not(.compact)", (el) => el.outerHTML);
+  await ctx.close();
+}
+const og = (line, lang) => `<body style="${vars};background:#f2d7d0;color:${ink};position:relative;overflow:hidden">
+      <div style="position:absolute;left:56px;top:44px;display:flex;align-items:center;gap:10px;font:500 22px/1 ${font};letter-spacing:-0.01em">${mark(ink, "#c2301a", 26)}Oh My Design</div>
+      <div style="position:absolute;left:56px;top:104px;font:700 66px/1.2 'Galmuri11'">${line}</div>
+      <div style="position:absolute;left:56px;right:56px;top:204px;border-top:1.5px solid ${ink}"></div>
+      <div style="position:absolute;left:56px;top:226px;width:980px">${figure[lang]}</div>
     </body>`;
 
 const jobs = [
   ["public/icon-32.png", 32, 32, `<body style="display:grid;place-items:center">${mark(ink, "#c2301a", 32)}</body>`],
   ["public/icon-180.png", 180, 180, `<body style="background:#f2d7d0;display:grid;place-items:center">${mark(ink, "#c2301a", 132)}</body>`],
-  ["public/og/home.png", 1200, 630, og([["사람처럼", 156, 0], ["디자인하는 AI", 96, 16], ["레퍼런스부터 찾아요", 54, 14], ["한 장씩 봐요", 36, 12]])],
-  ["public/og/home-en.png", 1200, 630, og([["AI that designs", 108, 0], ["like a human", 84, 16], ["It finds references first", 48, 14], ["looks at one at a time", 36, 12]])],
+  ["public/og/home.png", 1200, 630, og("사람처럼 디자인하는 AI", "ko")],
+  ["public/og/home-en.png", 1200, 630, og("AI that designs like a human", "en")],
 ];
 
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 for (const [out, width, height, body] of jobs) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${base}</style></head>${body}</html>`);
