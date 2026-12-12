@@ -4,8 +4,8 @@
   "mount": "/oh-my-design",
   "order": 50,
   "color": {
-    "light": "#f4f2ed",
-    "dark": "#121110"
+    "light": "#fff4ec",
+    "dark": "#0d0a09"
   },
   "icon": {
     "svg": "icon.svg",
@@ -15,11 +15,11 @@
   "card": {
     "line": [
       "사람처럼 디자인하는 AI.",
-      "AI that designs like a person."
+      "AI that designs like a human."
     ],
     "rest": [
-      "디자이너처럼 레퍼런스부터 찾아요. 한 장에 한 가지씩 보고, 쓸 것만 남기고 나머지는 버려요.",
-      "Like a designer, it starts with references: one job per image, keeping the few that fit."
+      "만들기 전에 레퍼런스부터 찾아요. 한 장씩 보면서 쓸 것만 남기고, 나머지는 버려요.",
+      "Before it draws anything, it looks for references, one at a time, and keeps only what's useful."
     ],
     "status": [
       "npm에 있어요",
@@ -32,8 +32,8 @@
       "height": 700
     },
     "stage": {
-      "light": "radial-gradient(90% 120% at 100% 0%, #efe6d2 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, #f3d6d0 0%, transparent 60%), linear-gradient(140deg, #f7ebe8, #f4efe9 55%, #f2ede1)",
-      "dark": "radial-gradient(90% 120% at 100% 0%, rgb(214 176 116 / 0.22) 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, rgb(232 96 76 / 0.26) 0%, transparent 60%), linear-gradient(140deg, #2a1517, #1c1817 55%, #241e14)"
+      "light": "radial-gradient(90% 120% at 100% 0%, #ffe2a8 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, #ffc3ad 0%, transparent 60%), linear-gradient(140deg, #fff0e4, #fff6ef 55%, #ffecd9)",
+      "dark": "radial-gradient(90% 120% at 100% 0%, rgb(255 211 106 / 0.28) 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, rgb(224 38 63 / 0.32) 0%, transparent 60%), linear-gradient(140deg, #2a140c, #1a100c 55%, #2a0f12)"
     }
   },
   "links": [],
@@ -42,16 +42,19 @@
       "path": "",
       "title": [
         "Oh My Design: 사람처럼 디자인하는 AI",
-        "Oh My Design: AI that designs like a person"
+        "Oh My Design: AI that designs like a human"
       ],
       "description": [
-        "Claude Code, Codex, Pi에서 쓰는 사람처럼 디자인하는 AI예요. 실제 사이트에서 레퍼런스를 찾아 쓸 것만 남기고, 고른 완성작 하나를 끝까지 옆에 두고 화면을 만들어요.",
-        "AI that designs like a person, for Claude Code, Codex and Pi. It finds references on real sites, keeps only what fits, and builds with one finished work beside it to the end."
+        "만들기 전에 레퍼런스부터 찾고, 한 장씩 보면서 쓸 것만 남겨요. Claude Code, Codex, Pi에서 한 줄로 맡기면 돼요.",
+        "Before it draws anything, it looks for references, one at a time, and keeps only what's useful. Ask in one line from Claude Code, Codex or Pi."
       ],
-      "image": "og/home.png",
+      "image": [
+        "og/home.png",
+        "og/home-en.png"
+      ],
       "imageAlt": [
         "Oh My Design: 사람처럼 디자인하는 AI",
-        "Oh My Design: AI that designs like a person"
+        "Oh My Design: AI that designs like a human"
       ],
       "schema": {
         "@type": "SoftwareApplication",
