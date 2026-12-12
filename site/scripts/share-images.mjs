@@ -26,7 +26,18 @@ for (const lang of ["ko", "en"]) {
   }, lang);
   const page = await ctx.newPage();
   await page.goto(`${live}/oh-my-design`, { waitUntil: "networkidle" });
-  figure[lang] = await page.$eval("svg.exploded:not(.compact)", (el) => el.outerHTML);
+  figure[lang] = await page.$eval("svg.exploded:not(.compact)", async (el) => {
+    const svg = el.cloneNode(true);
+    for (const im of svg.querySelectorAll("image")) {
+      const blob = await (await fetch(im.getAttribute("href"))).blob();
+      im.setAttribute("href", await new Promise((done) => {
+        const r = new FileReader();
+        r.onload = () => done(r.result);
+        r.readAsDataURL(blob);
+      }));
+    }
+    return svg.outerHTML;
+  });
   await ctx.close();
 }
 const og = (line, lang) => `<body style="${vars};background:#f2d7d0;color:${ink};position:relative;overflow:hidden">

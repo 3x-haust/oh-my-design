@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createGlobalStyle, useTheme } from "styled-components";
 
 import { fonts, Link, motionPresets, SiteFooter, usePrefs, useRoute } from "@axolotl/kit";
@@ -10,7 +10,7 @@ import beforeEn from "./assets/before-en.webp";
 import beforeKo from "./assets/before-ko.webp";
 import { HostCommands, InstallTabs } from "./commands";
 import { omd } from "./design";
-import { Exploded, ExplodedLegend, faces, specimenFaces, Studies } from "./figures";
+import { Exploded } from "./figures";
 import { Root } from "./style";
 import { GITHUB, Mark, NPM, useL, Wordmark } from "./ui";
 
@@ -20,34 +20,64 @@ const shots = { ko: { before: beforeKo, after: afterKo }, en: { before: beforeEn
 
 type Pin = { n: number; x: number; y: number };
 
-function Shot({ src, alt, pins }: { src: string; alt: string; pins: Pin[] }) {
+function Shot({ src, alt, pins, crop }: { src: string; alt: string; pins: Pin[]; crop: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth * crop) / 100;
+  }, [crop]);
   return (
-    <div className="shot">
-      <img src={src} alt={alt} decoding="async" loading="lazy" />
-      {pins.map((p) => (
-        <span key={p.n} className="pin" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true">
-          {p.n}
-        </span>
-      ))}
+    <div className="shot" ref={ref}>
+      <div className="shot-in">
+        <img src={src} alt={alt} decoding="async" loading="lazy" />
+        {pins.map((p) => (
+          <span key={p.n} className="pin" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true">
+            {p.n}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
-function Plate({ tag, side, className, children }: { tag: string; side?: string; className?: string; children: ReactNode }) {
-  return (
-    <div className={`plate${className ? ` ${className}` : ""}`}>
-      <span className="tag" aria-hidden="true">
-        {tag}
-      </span>
-      {side && (
-        <span className="tag side" aria-hidden="true">
-          {side}
-        </span>
-      )}
-      {children}
-    </div>
-  );
-}
+const findings: [string, string][] = [
+  ["“확인하는 장면을 보여 줄 칸이 영어 화면과 폰에서는 비어 있어요.”", "“The card meant to prove it checks its work is empty on English desktop and on phone.”"],
+  ["“첫 화면의 설명과 버튼이 제목과 따로 떠 있어요.”", "“On the first screen, the paragraph and buttons float apart from the headline.”"],
+  ["“폰에서는 하나뿐인 실제 앱 화면이 알아볼 수 없을 만큼 작아져요.”", "“On phone, the one real app screenshot shrinks to a thumbnail you can’t read.”"],
+];
+
+const report: { k: [string, string]; v: [ReactNode, ReactNode] }[] = [
+  {
+    k: ["열어 보기", "Open"],
+    v: [
+      <>
+        <code>http://127.0.0.1:4377/ondra</code>
+        <br />
+        소스는 <code>site/src</code>의 Home.tsx, hero.tsx예요.
+      </>,
+      <>
+        <code>http://127.0.0.1:4377/ondra</code>
+        <br />
+        Source: Home.tsx and hero.tsx in <code>site/src</code>.
+      </>,
+    ],
+  },
+  { k: ["짚은 것", "Flagged"], v: ["페이지 전체가 한 모양을 계속 찍어 낸 것 같아요.", "The whole page is one module stamped over and over."] },
+  {
+    k: ["배운 것", "Learned"],
+    v: [
+      "진짜 문제는 구조였어요. 기능마다 제목을 두 번 말하고, 장식용 칩과 선이 250px를 차지하고, 결과 카드 13장이 다 같은 크기였어요.",
+      "The real problems were structural. Each feature said its title twice, decorative chips and wires took 250px, and 13 result cards were all the same size.",
+    ],
+  },
+  {
+    k: ["다음 판", "Next try"],
+    v: [
+      "참고작과 맡기기 전 모습만 들고 처음부터 다시 만들어요. 첫 화면 캔버스는 다시 만들 만해요.",
+      "Starts over with only the reference and the before. The first-screen canvas is worth rebuilding.",
+    ],
+  },
+];
 
 export function OmdHome() {
   const scheme = useTheme().scheme;
@@ -56,7 +86,6 @@ export function OmdHome() {
   const L = useL();
   const other = lang === "ko" ? "en" : "ko";
   const s = shots[lang];
-  const fig = (n: number) => L(`그림 ${n}`, `Fig. ${n}`);
 
   useEffect(() => {
     const hash = useRoute.getState().hash;
@@ -102,9 +131,15 @@ export function OmdHome() {
               )}
             </motion.h1>
             <motion.p className="lede" {...enter(1)}>
-              {L(
-                "만들기 전에 레퍼런스부터 찾아요. 한 장씩 보면서 쓸 것만 남기고, 나머지는 버려요.",
-                "Before it draws anything, it goes looking for references. It looks at them one at a time, keeps what’s useful and drops the rest.",
+              {L<ReactNode>(
+                <>
+                  한 줄로 맡기면 레퍼런스부터 찾고, 프로젝트의 진짜 코드로 화면을 만들어요. <br className="d" />
+                  처음 보는 AI에게 보여 준 다음, 멈추고 결과를 보여 줘요.
+                </>,
+                <>
+                  Ask in one line. It finds references first and builds the screens in your project’s real code. <br className="d" />
+                  A fresh AI looks them over, then it stops and shows you.
+                </>,
               )}
             </motion.p>
             <motion.p className="go" {...enter(2)}>
@@ -115,135 +150,100 @@ export function OmdHome() {
             </motion.p>
           </div>
           <motion.figure className="hero-fig" {...enter(2)}>
-            <Exploded />
-            <Exploded compact />
-            <figcaption className="fig-foot">
-              <span>{fig(1)}</span>
-              <span>{L("[ 이 페이지를 펼친 그림 ]", "[ this page, taken apart ]")}</span>
+            <figcaption className="fig-cap">
+              {L("Ondra 소개 페이지를 맡겼을 때 돌려받은 것을 겹겹이 펼쳤어요.", "What came back when we handed it Ondra’s page, taken apart.")}
             </figcaption>
-            <ExplodedLegend />
+            <Exploded src={s.after} />
+            <Exploded src={s.after} compact />
           </motion.figure>
-        </section>
-
-        <section className="refs wrap" aria-labelledby="refs-title">
-          <motion.div className="head-row" {...rise}>
-            <h2 id="refs-title">{L("레퍼런스부터 찾아요.", "It looks for references first.")}</h2>
-          </motion.div>
-          <motion.div {...rise}>
-            <Plate tag={fig(2)} side={L("[ 이 페이지를 만들며 본 것, 다시 그림 ]", "[ seen while making this page, redrawn ]")}>
-              <Studies />
-            </Plate>
-          </motion.div>
-        </section>
-
-        <section className="type wrap" aria-labelledby="type-title">
-          <motion.ul className="faces" {...rise}>
-            <li className="face-head">
-              <h2 id="type-title">{L("글꼴은 써 보고 골라요.", "It picks a typeface by trying them.")}</h2>
-            </li>
-            {faces.map((f) => (
-              <li key={f.id} className="face" data-kept={!!f.kept}>
-                <span className="specimen" style={{ fontFamily: f.family }} lang={lang}>
-                  {L("사람처럼", "human")}
-                </span>
-                <span className="face-name">
-                  {f.kept && <span className="dot" aria-hidden="true" />}
-                  {f.name}
-                </span>
-                <span className="face-note">{L(f.note[0], f.note[1])}</span>
-              </li>
-            ))}
-          </motion.ul>
         </section>
 
         <section className="ba wrap" aria-labelledby="ba-title">
           <motion.div className="head-row" {...rise}>
-            <h2 id="ba-title">{L("Ondra 페이지를 맡겨 봤어요.", "We gave it Ondra’s page.")}</h2>
-            <div>
-              <p className="ask">
-                <code>/oh-my-design:ultradesign</code>{" "}
-                {L<ReactNode>(
-                  <>
-                    이 레포 <span className="nw">site/ 폴더의</span> Ondra 소개 사이트 리디자인
-                  </>,
-                  <>
-                    redesign the Ondra intro site in this repo’s <span className="nw">site/ folder</span>
-                  </>,
-                )}
-              </p>
-            </div>
+            <h2 id="ba-title">{L("Ondra 소개 페이지를 맡겨 봤어요.", "We handed it Ondra’s page.")}</h2>
+            <p className="ask">
+              <code>/oh-my-design:ultradesign</code>{" "}
+              {L<ReactNode>(
+                <>
+                  이 레포 <span className="nw">site/ 폴더의</span> Ondra 소개 사이트 리디자인
+                </>,
+                <>
+                  redesign the Ondra intro site in this repo’s <span className="nw">site/ folder</span>
+                </>,
+              )}
+            </p>
           </motion.div>
-          <motion.div {...rise}>
-            <Plate tag={fig(3)} side={L("[ 맡기기 전, 첫 결과 ]", "[ before, first try ]")} className="ba-plate">
-              <figure className="ba-before">
-                <Shot src={s.before} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} pins={[{ n: 1, x: 70, y: 56 }]} />
-                <figcaption>{L("맡기기 전", "Before")}</figcaption>
-              </figure>
-              <figure className="ba-after">
-                <Shot
-                  src={s.after}
-                  alt={L("Oh My Design이 다시 만든 Ondra 소개 페이지 첫 화면", "Ondra’s page as Oh My Design rebuilt it, first screen")}
-                  pins={[
-                    { n: 2, x: 30, y: 74 },
-                    { n: 3, x: 71, y: 64 },
-                  ]}
-                />
-                <figcaption>{L("첫 결과", "First try")}</figcaption>
-              </figure>
+
+          <motion.div className="ba-before" {...rise}>
+            <Shot src={s.before} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} pins={[{ n: 1, x: 70, y: 56 }]} crop={45} />
+            <div className="ba-note">
+              <p className="when">
+                {L("맡기기 전", "Before")}
+                <span className="swipe">{L(" · 옆으로 밀어 볼 수 있어요", " · swipe to see the rest")}</span>
+              </p>
               <ol className="pins">
                 <li>
                   <span className="n">1</span>
-                  {L("앱 화면이 작은 영상 칸 안에 들어 있었어요.", "The app sat inside a small video box.")}
-                </li>
-                <li>
-                  <span className="n">2</span>
-                  {L("앱 화면을 첫 화면에 크게 펼쳤어요.", "Now the app itself fills the first screen.")}
-                </li>
-                <li>
-                  <span className="n">3</span>
-                  {L("대답이 필요한 일이 먼저 눈에 들어와요.", "The task that needs an answer is the first thing you see.")}
+                  {L("앱 화면이 작은 영상 칸 안에 들어 있었어요. 소리를 켜고 처음부터 봐야 뭘 하는 앱인지 알 수 있었어요.", "The app sat inside a small video box. You had to play the film to find out what it does.")}
                 </li>
               </ol>
-            </Plate>
+            </div>
+          </motion.div>
+
+          <motion.div className="ba-after" {...rise}>
+            <p className="when">
+              {L("한 판 뒤", "After one try")}
+              <span className="swipe">{L(" · 옆으로 밀어 볼 수 있어요", " · swipe to see the rest")}</span>
+            </p>
+            <Shot
+              src={s.after}
+              alt={L("Oh My Design이 다시 만든 Ondra 소개 페이지 첫 화면", "Ondra’s page as Oh My Design rebuilt it, first screen")}
+              pins={[
+                { n: 2, x: 30, y: 74 },
+                { n: 3, x: 71, y: 64 },
+              ]}
+              crop={0}
+            />
+            <ol className="pins two">
+              <li>
+                <span className="n">2</span>
+                {L("앱 화면을 첫 화면에 크게 펼쳤어요. 채팅 하나에 적은 일이 작업으로 나뉘는 게 바로 보여요.", "The app itself fills the first screen. You see one chat split into tasks straight away.")}
+              </li>
+              <li>
+                <span className="n">3</span>
+                {L("대답이 필요한 일이 먼저 눈에 들어와요. 보는 사람이 직접 눌러 볼 수도 있어요.", "The task that needs an answer is the first thing you see, and you can answer it yourself.")}
+              </li>
+            </ol>
           </motion.div>
         </section>
 
         <section className="eye" aria-labelledby="eye-title">
-          <div className="wrap eye-in">
-            <motion.div className="eye-side" {...rise}>
-              <h2 id="eye-title">{L("다 만들면 처음 보는 AI가 봐요.", "Then a fresh AI looks at it.")}</h2>
-              <svg className="eye-frames" viewBox="0 0 300 128" aria-hidden="true">
-                <rect x={1} y={10} width={150} height={98} fill="none" stroke="currentColor" />
-                <rect x={1} y={10} width={150} height={12} fill="currentColor" opacity={0.25} />
-                <rect x={166} y={10} width={52} height={98} rx={6} fill="none" stroke="currentColor" />
-                <rect x={234} y={10} width={64} height={98} fill="none" stroke="currentColor" strokeDasharray="3 4" />
-                <text x={1} y={126} fontSize={11} fill="currentColor" style={{ fontFamily: "var(--mono)" }}>
-                  {L("데스크톱", "desktop")}
-                </text>
-                <text x={166} y={126} fontSize={11} fill="currentColor" style={{ fontFamily: "var(--mono)" }}>
-                  {L("폰", "phone")}
-                </text>
-                <text x={234} y={126} fontSize={11} fill="currentColor" style={{ fontFamily: "var(--mono)" }}>
-                  {L("참고작", "reference")}
-                </text>
-              </svg>
-            </motion.div>
+          <div className="wrap">
+            <motion.h2 id="eye-title" {...rise}>
+              {L("다 만들면 처음 보는 AI가 스크린샷만 보고 짚어요.", "Then a fresh AI looks at the screenshots and says what’s off.")}
+            </motion.h2>
             <motion.figure className="quote" {...rise}>
               <blockquote>
                 {L(
-                  "“섹션마다 모양이 똑같아요. 굵은 제목, 아이콘 줄, 작은 목업이 계속 반복돼서 크게 보이는 게 하나도 없어요.”",
+                  "“섹션마다 모양이 똑같아요. 굵은 제목, 아이콘 줄, 작은 목업이 계속 반복돼서 크게 보이는 게 하나도 없어요.”",
                   "“Every section is the same module: a heavy headline, icon rows and a toy mockup, over and over. Nothing gets to be big.”",
                 )}
               </blockquote>
-              <figcaption>{L("스크린샷만 보고 Ondra 첫 판에서 짚은 한 곳이에요.", "Seeing only screenshots, this is the one spot it flagged on Ondra’s first try.")}</figcaption>
+              <figcaption>{L("위 결과를 보고 가장 크게 짚은 곳이에요. 같이 짚은 것도 있어요.", "The biggest thing it flagged on the result above. It also said:")}</figcaption>
             </motion.figure>
+            <motion.ul className="also" {...rise}>
+              {findings.map((f, k) => (
+                <li key={k}>{L(f[0], f[1])}</li>
+              ))}
+            </motion.ul>
           </div>
         </section>
 
-        <section className="install wrap" id="install" aria-labelledby="install-title">
-          <motion.div className="install-head" {...rise}>
-            <h2 id="install-title">{L("한 줄로 맡기면 돼요.", "Ask in one line.")}</h2>
-            <p className="label">{L("한 판마다 멈추고 보여 주면 이렇게 답해요", "After each try it stops and shows you. Reply")}</p>
+        <section className="stop wrap" aria-labelledby="stop-title">
+          <motion.div className="stop-head" {...rise}>
+            <h2 id="stop-title">{L("한 판마다 멈추고 보여 줘요.", "After every try, it stops and shows you.")}</h2>
+            <p>{L("어디서 열어 보면 되는지, 뭘 짚었고 뭘 배웠는지, 다음 판에서 뭘 버릴지 적어 둬요. 계속할지는 직접 정해요.", "Where to open it, what was flagged, what it learned and what the next try throws away. You decide whether it goes on.")}</p>
+            <p className="label">{L("이렇게 답하면 돼요", "Reply with")}</p>
             <ul className="replies">
               <li>
                 <code>one more</code>
@@ -256,6 +256,27 @@ export function OmdHome() {
                 <span>{L("짚을 게 없을 때까지 가요. 많아야 세 판이에요.", "keeps going until nothing is flagged, three tries at most.")}</span>
               </li>
             </ul>
+          </motion.div>
+          <motion.article className="sheet" {...rise} aria-label={L("Ondra 소개 페이지, 1판을 마치고 남긴 기록", "What it left after Ondra’s first try")}>
+            <header className="sheet-top">
+              <span>{L("Ondra 소개 페이지", "Ondra intro page")}</span>
+              <span>{L("1판 · 멈춤", "Try 1 · stopped")}</span>
+            </header>
+            <dl>
+              {report.map((r) => (
+                <div key={r.k[0]} className="row">
+                  <dt>{L(r.k[0], r.k[1])}</dt>
+                  <dd>{L<ReactNode>(r.v[0], r.v[1])}</dd>
+                </div>
+              ))}
+            </dl>
+          </motion.article>
+        </section>
+
+        <section className="install wrap" id="install" aria-labelledby="install-title">
+          <motion.div className="install-head" {...rise}>
+            <h2 id="install-title">{L("한 줄로 맡기면 돼요.", "Ask in one line.")}</h2>
+            <p>{L("무료 오픈소스예요. 지금 쓰는 AI에 깔고, 하고 싶은 걸 한 줄로 적으면 돼요.", "Free and open source. Install it into the agent you already use, then say what you want in one line.")}</p>
           </motion.div>
           <motion.div className="install-body" {...rise}>
             <InstallTabs />
@@ -291,7 +312,6 @@ export function OmdHome() {
 const PageStyle = createGlobalStyle<{ $scheme: "light" | "dark"; $lang: "ko" | "en" }>`
   @font-face { font-family: "Galmuri11"; src: url("/projects/oh-my-design/fonts/galmuri11-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
   @font-face { font-family: "Galmuri11"; src: url("/projects/oh-my-design/fonts/galmuri11-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-  ${specimenFaces}
   html, body { overflow-x: clip; }
   html body {
     background: ${(p) => omd[p.$scheme].page};
