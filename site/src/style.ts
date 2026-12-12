@@ -91,7 +91,7 @@ export const Root = styled.div`
   .replies code { color: var(--ink); }
   .leader { flex: 1 1 24px; min-width: 24px; border-bottom: 1px dotted var(--line-2); transform: translateY(-4px); }
   .replies li > span:last-child { flex: 0 1 auto; max-width: 18em; }
-  .sheet { background: var(--paper); padding: 36px 44px 20px; box-shadow: 0 1px 0 var(--line), 0 24px 48px -32px rgb(43 15 13 / 0.35); }
+  .sheet { background: var(--paper); padding: 36px 44px 20px; box-shadow: 0 1px 0 var(--line), 0 24px 48px -32px rgb(10 10 10 / 0.3); }
   .sheet-top { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 2px solid var(--rule); font: 700 20px/1.4 var(--display); letter-spacing: 0; }
   .sheet-top span:last-child { color: var(--mark); }
   .sheet dl { margin: 0; }

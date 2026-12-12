@@ -4,8 +4,8 @@
   "mount": "/oh-my-design",
   "order": 50,
   "color": {
-    "light": "#f2d7d0",
-    "dark": "#1a0e0d"
+    "light": "#fff4ec",
+    "dark": "#0d0a09"
   },
   "icon": {
     "svg": "icon.svg",
@@ -32,8 +32,8 @@
       "height": 700
     },
     "stage": {
-      "light": "radial-gradient(90% 120% at 100% 0%, #efe6d2 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, #f3d6d0 0%, transparent 60%), linear-gradient(140deg, #f7ebe8, #f4efe9 55%, #f2ede1)",
-      "dark": "radial-gradient(90% 120% at 100% 0%, rgb(214 176 116 / 0.22) 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, rgb(232 96 76 / 0.26) 0%, transparent 60%), linear-gradient(140deg, #2a1517, #1c1817 55%, #241e14)"
+      "light": "radial-gradient(90% 120% at 100% 0%, #ffe2a8 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, #ffc3ad 0%, transparent 60%), linear-gradient(140deg, #fff0e4, #fff6ef 55%, #ffecd9)",
+      "dark": "radial-gradient(90% 120% at 100% 0%, rgb(255 211 106 / 0.28) 0%, transparent 55%), radial-gradient(80% 100% at 0% 100%, rgb(224 38 63 / 0.32) 0%, transparent 60%), linear-gradient(140deg, #2a140c, #1a100c 55%, #2a0f12)"
     }
   },
   "links": [],

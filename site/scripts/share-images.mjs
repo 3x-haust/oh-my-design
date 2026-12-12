@@ -13,8 +13,8 @@ const face = (w) =>
   `@font-face{font-family:"Galmuri11";font-weight:${w};src:url(data:font/woff2;base64,${readFileSync(join(site, "public/fonts", `galmuri11-${w}.woff2`)).toString("base64")}) format("woff2")}`;
 const base = `${face(400)}${face(700)}*{margin:0;box-sizing:border-box}html,body{width:100%;height:100%}body{font-family:${font};-webkit-font-smoothing:antialiased}`;
 const mark = (size) => readFileSync(join(site, "public/mark.svg"), "utf8").replace(/width="128" height="128" viewBox="0 0 128 128"/, `width="${size}" height="${size}" viewBox="16 16 96 96"`);
-const ink = "#2b0f0d";
-const vars = `--page:#f2d7d0;--paper:#f8e9e4;--ink:#2b0f0d;--ink-2:#5c2f29;--ink-3:#8a5a51;--line:rgb(43 15 13 / 0.14);--line-2:rgb(43 15 13 / 0.34);--mark:#c2301a;--display:'Galmuri11',monospace;--mono:ui-monospace,Menlo,monospace;--font:${font}`;
+const ink = "#0a0a0a";
+const vars = `--page:#fff4ec;--paper:#fffaf6;--ink:#0a0a0a;--ink-2:#3b302b;--ink-3:#7d6b61;--line:rgb(10 10 10 / 0.12);--line-2:rgb(10 10 10 / 0.32);--mark:#ff4a1c;--display:'Galmuri11',monospace;--mono:ui-monospace,Menlo,monospace;--font:${font}`;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const figure = {};
 for (const lang of ["ko", "en"]) {
@@ -39,7 +39,7 @@ for (const lang of ["ko", "en"]) {
   });
   await ctx.close();
 }
-const og = (line, lang) => `<body style="${vars};background:#f2d7d0;color:${ink};position:relative;overflow:hidden">
+const og = (line, lang) => `<body style="${vars};background:#fff4ec;color:${ink};position:relative;overflow:hidden">
       <div style="position:absolute;left:56px;top:44px;display:flex;align-items:center;gap:10px;font:500 22px/1 ${font};letter-spacing:-0.01em">${mark(26)}Oh My Design</div>
       <div style="position:absolute;left:56px;top:104px;font:700 66px/1.2 'Galmuri11'">${line}</div>
       <div style="position:absolute;left:56px;right:56px;top:204px;border-top:1.5px solid ${ink}"></div>
