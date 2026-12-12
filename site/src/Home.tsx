@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createGlobalStyle, useTheme } from "styled-components";
 
 import { fonts, Link, motionPresets, SiteFooter, usePrefs, useRoute } from "@axolotl/kit";
@@ -20,14 +20,14 @@ const shots = { ko: { before: beforeKo, after: afterKo }, en: { before: beforeEn
 
 type Pin = { n: number; x: number; y: number };
 
-function Shot({ src, alt, pins, crop }: { src: string; alt: string; pins: Pin[]; crop: number }) {
+function Shot({ src, alt, pins, crop, band }: { src: string; alt: string; pins: Pin[]; crop: number; band: [number, number] }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth * crop) / 100;
   }, [crop]);
   return (
-    <div className="shot" ref={ref}>
+    <div className="shot" ref={ref} style={{ "--y0": band[0] / 100, "--b": (band[1] - band[0]) / 100 } as CSSProperties}>
       <div className="shot-in">
         <img src={src} alt={alt} decoding="async" loading="lazy" />
         {pins.map((p) => (
@@ -175,7 +175,7 @@ export function OmdHome() {
           </motion.div>
 
           <motion.div className="ba-before" {...rise}>
-            <Shot src={s.before} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} pins={[{ n: 1, x: 70, y: 56 }]} crop={45} />
+            <Shot src={s.before} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} pins={[{ n: 1, x: 70, y: 56 }]} crop={43} band={[24, 82]} />
             <div className="ba-note">
               <p className="when">
                 {L("맡기기 전", "Before")}
@@ -203,6 +203,7 @@ export function OmdHome() {
                 { n: 3, x: 71, y: 64 },
               ]}
               crop={0}
+              band={[42, 93]}
             />
             <ol className="pins two">
               <li>
