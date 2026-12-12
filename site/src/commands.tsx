@@ -145,10 +145,12 @@ const Block = styled.div`
 
   @media (max-width: 640px) {
     pre { padding: 18px 16px 52px; font-size: 12.5px; }
-    .code .copy { top: auto; bottom: 12px; right: 16px; }
+    .tabs button { padding: 12px; margin: -8px -12px; }
+    .copy { padding: 12px; }
+    .code .copy { top: auto; bottom: 4px; right: 4px; }
     .hosts li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
     .host { grid-column: 1; }
     .hosts code { grid-column: 1; grid-row: 2; font-size: 12.5px; }
-    .hosts .copy { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .hosts .copy { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: -12px; }
   }
 `;

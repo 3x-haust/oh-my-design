@@ -138,9 +138,19 @@ export const Root = styled.div`
     .ask { font-size: 12.5px; padding: 12px 14px; }
     .d { display: none; }
     .swipe { display: inline; }
-    .shot { aspect-ratio: 4 / 5; margin: 0 -20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; box-shadow: none; border-top: 1px solid var(--shot-edge); border-bottom: 1px solid var(--shot-edge); }
+    .brand { padding: 12px 0; margin: -12px 0; }
+    .bar nav a, .bar nav button { padding: 15px 0; }
+    .bar nav button { padding: 15px 13px; margin: 0 -13px; }
+    .go-link { padding: 9px 0; margin: -9px 0; }
+    .foot-brand { padding: 11px 0; margin: -11px 0; }
+    .ba-before { gap: 0; }
+    .ba-note { display: contents; }
+    .ba-before .when { grid-row: 1; }
+    .ba-before .shot { grid-row: 2; }
+    .ba-before .pins { grid-row: 3; margin-top: 24px; }
+    .shot { aspect-ratio: calc(1.6 / (2.5 * var(--b))); margin: 0 -20px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; box-shadow: none; border-top: 1px solid var(--shot-edge); border-bottom: 1px solid var(--shot-edge); }
     .shot::-webkit-scrollbar { display: none; }
-    .shot-in { right: auto; width: 200%; }
+    .shot-in { right: auto; bottom: auto; width: 250%; height: calc(100% / var(--b)); top: calc(-100% * var(--y0) / var(--b)); }
     .pins li { font-size: 15px; }
     .ba-after { margin-top: 64px; }
     .pins.two { grid-template-columns: 1fr; }
