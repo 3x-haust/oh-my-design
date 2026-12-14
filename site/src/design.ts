@@ -1,7 +1,5 @@
 import { cssVars, fonts } from "@axolotl/kit";
 
-const flame = "linear-gradient(135deg, #ffb347 0%, #ff8a1f 30%, #ff4a1c 65%, #e0263f 100%)";
-
 export const omdLight = {
   "page": "#fff4ec",
   "paper": "#fffaf6",
@@ -13,9 +11,9 @@ export const omdLight = {
   "line": "rgb(10 10 10 / 0.12)",
   "line-2": "rgb(10 10 10 / 0.32)",
   "mark": "#ff4a1c",
-  "band": flame,
-  "band-ink": "#0a0a0a",
-  "band-ink-2": "rgb(10 10 10 / 0.68)",
+  "band": "#251812",
+  "band-ink": "#fff4ec",
+  "band-ink-2": "#ffc09b",
   "hover": "rgb(10 10 10 / 0.05)",
   "shot-edge": "rgb(10 10 10 / 0.16)",
 };
@@ -31,7 +29,7 @@ export const omdDark: Partial<typeof omdLight> = {
   "line": "rgb(255 244 236 / 0.12)",
   "line-2": "rgb(255 244 236 / 0.3)",
   "mark": "#ff8a1f",
-  "band": flame,
+  "band": "#f5ded0",
   "band-ink": "#0a0a0a",
   "band-ink-2": "rgb(10 10 10 / 0.68)",
   "hover": "rgb(255 244 236 / 0.05)",
