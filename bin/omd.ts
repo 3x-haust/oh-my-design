@@ -28,7 +28,7 @@ async function main(): Promise<never> {
   if (['feedback', 'language', 'ai-judgment', 'locale'].includes(command)) {
     return (await import('./commands/context.ts')).runContext(args);
   }
-  if (['first-render', 'render', 'record', 'check', 'probe', 'slop', 'lighthouse', 'measure'].includes(command)) {
+  if (['first-render', 'render', 'record', 'check', 'probe', 'flow-probe', 'slop', 'lighthouse', 'measure'].includes(command)) {
     return (await import('./commands/inspection.ts')).runInspection(args);
   }
   if (command === 'figma' || command === 'target') {

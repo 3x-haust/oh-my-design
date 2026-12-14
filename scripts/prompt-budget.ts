@@ -5,11 +5,12 @@ import { readRoleProfiles, PROFILE_SOURCE_ROOT } from '../core/brief/profiles.ts
 
 export const AGENT_PROMPT_BUDGETS: Readonly<Record<string, number>> = {
   eye: 350,
-  'internal-cold-eye': 500,
+  'internal-cold-eye': 540,
+  'internal-user': 330,
 };
 /** The one user-facing skill holds the whole loop and its cycle, in about two pages. */
 export const SKILL_PROMPT_BUDGETS: Readonly<Record<string, number>> = {
-  ultradesign: 2200,
+  ultradesign: 2790,
 };
 export const estimatedTokens = (source: string): number => Math.ceil((source.trim().match(/\S+/gu)?.length ?? 0) * 1.35);
 export function promptBudget(sourceRoot = PROFILE_SOURCE_ROOT) {

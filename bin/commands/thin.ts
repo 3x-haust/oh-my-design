@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { invocationFromActivation, projectWriter, type Opts } from '../cli/runtime.ts';
 import type { ProjectWriteAdapter } from '../../core/runtime/project-write.ts';
 import { archiveCycle, findArchivedCycle, plannedArchive, projectRelative, restoreArchive, snapshotBaseline } from '../../core/thin/archive.ts';
+import { studyBrief, studyLines } from '../../core/thin/studies.ts';
 import { assemblePacket, COLD_EYE_QUESTION } from '../../core/thin/packet.ts';
 import {
   againstOf, appendMemo, beginCycle, put, cycleDir, closeCycle, eyeAnswerPath, eyeComparison, eyeVerdict, goOn, newThinState, readThinState, requireThinState, resultDir,
@@ -13,10 +14,12 @@ import {
 const USAGE = [
   'usage: omd thin start --kind marketing|product|redesign --request "<request>" [--continue]',
   '       omd thin status [--json]',
-  '       omd thin shoot <page|url> [--name <name>] [--reference | --before | --out <dir>] [--json]',
+  '       omd thin shoot <page|url> [--frame <css>] [--name <name>] [--reference | --before | --out <dir>] [--json]',
   '       omd thin refs <dribbble|cosmos|siteinspire|https-url> "<one job>" [--json]',
   '       omd thin refs keep <image-url> --job "<one job>"',
-  '       omd thin check <page|url>... [--json]',
+  '       omd thin review <screen.png>... --viewport desktop|mobile|frame [--comp <target.png>] [--json]',
+  '       omd thin try <local-page> --action <selector> --expect <selector> [--expect-text <text>] [--headline <selector>] [--reload] [--study <name> [--return-action <selector> --restore <selection>]] [--viewport narrow|compact|mobile|tablet|desktop] [--json]',
+  '       omd thin check <page|url>... [--frame <css>] [--json]',
   '       omd thin packet [--cycle <n>] [--json]',
   '       omd thin eye --prompt | --record "<the cold eye\'s answer, verbatim>"   (on Pi, omd thin eye --run asks it)',
   '       omd thin close [--keep <path>]... [--open "<how to open the result>"]',
@@ -24,7 +27,7 @@ const USAGE = [
   '       omd thin begin [--json]',
 ].join('\n');
 
-const FLAGS = new Set(['continue', 'json', 'prompt', 'run', 'help', 'reference', 'before']);
+const FLAGS = new Set(['continue', 'json', 'prompt', 'run', 'help', 'reference', 'before', 'reload']);
 type Parsed = { _: string[]; flags: Set<string>; values: Map<string, string[]> };
 
 function parse(args: readonly string[]): Parsed {
@@ -81,6 +84,7 @@ function statusOf(root: string, state: ThinState) {
   const planned = plannedArchive(root, state.survivors);
   const standing = state.phase === 'making' ? state.cycle : state.best ?? state.cycle;
   return {
+    ...(state.phase === 'making' ? { studies: studyBrief(state.kind) } : {}),
     state, memo: THIN_MEMO, reference: { dir: THIN_REFERENCE, captures: count(root, THIN_REFERENCE) },
     ...(state.kind === 'redesign' ? { before: THIN_BEFORE } : {}),
     result: { dir: resultDir(state.cycle), captures: count(root, resultDir(state.cycle)) },
@@ -100,6 +104,7 @@ async function printStatus(root: string, state: ThinState, json: boolean): Promi
     phaseLine(state),
     `request: ${state.request}`,
     `kind: ${state.kind}`,
+    ...(state.phase === 'making' ? studyLines(state.kind) : []),
     `memo: ${THIN_MEMO}`,
     `reference: ${THIN_REFERENCE} (${status.reference.captures} captures)`,
     ...(state.kind === 'redesign' ? [`before-state and behaviour contract: ${THIN_BEFORE}`] : []),
@@ -132,8 +137,8 @@ export async function runThin(args: readonly string[]): Promise<never> {
     const state = writeThinState(write, newThinState({ request, kind: kind as ThinKind, continueMode: parsed.flags.has('continue') }));
     for (const dir of [THIN_REFERENCE, resultDir(1), ...(state.kind === 'redesign' ? [THIN_BEFORE] : [])]) write.mkdir(dir);
     appendMemo(write, `# Memo\n\nRequest: ${request}\n`);
-    if (json) await emit({ state, baselineFiles: baseline.files });
-    else console.log(`${phaseLine(state)}\nstarting state recorded (${baseline.files} files); a new cycle restarts from it\nnext: ${nextStep(state)}`);
+    if (json) await emit({ state, studies: studyBrief(state.kind), baselineFiles: baseline.files });
+    else console.log(`${phaseLine(state)}\nstarting state recorded (${baseline.files} files); a new cycle restarts from it\n${studyLines(state.kind).join('\n')}\nnext: ${nextStep(state)}`);
     process.exit(0);
   }
 
@@ -153,19 +158,82 @@ export async function runThin(args: readonly string[]): Promise<never> {
     process.exit(0);
   }
 
+  if (sub === 'review') {
+    const view = one(parsed, 'viewport');
+    if (view !== 'desktop' && view !== 'mobile' && view !== 'frame') throw new ThinError(USAGE);
+    const { reviewScreens } = await import('../../core/thin/review.ts');
+    const review = reviewScreens(writer(), view, parsed._, one(parsed, 'comp'));
+    if (json) await emit(review);
+    else console.log([
+      `${review.overview} (in order): ${parsed._.join(', ')}`,
+      'Read the screens together. Which tasks compete, repeat or disappear below the fold?',
+      ...review.notes,
+      ...review.repeated.slice(0, 3).map(pair =>
+        `Similar distribution of detail in ${pair.join(' and ')}. Check for duplicated work. Shared patterns can be intentional.`),
+      ...(review.match ? [
+        `${review.match}: comp | first render | lost edges in coral, added edges in cyan, colour and contrast in dim amber`,
+        ...review.structure.map(area =>
+          `${area.direction} edges in ${area.region} of ${area.path} at (${area.x}, ${area.y}), ${area.width}x${area.height}px`),
+        ...review.differences.slice(0, 3).map(area =>
+          `Appearance in ${area.region}: change ${area.change}, local contrast delta ${area.contrastDelta}, mean RGB delta ${area.rgbMeanDelta}`),
+        'Check content, actions and hierarchy at full size. Decoration can also change edges.',
+      ] : []),
+    ].join('\n'));
+    process.exit(0);
+  }
+
+  if (sub === 'try') {
+    for (const [key, values] of parsed.values) {
+      if (!['action', 'expect', 'expect-text', 'headline', 'viewport', 'study', 'return-action', 'restore'].includes(key) ||
+          values.length !== 1 || values[0]!.startsWith('--')) throw new ThinError(`invalid --${key} for thin try\n${USAGE}`);
+    }
+    const view = one(parsed, 'viewport'), action = one(parsed, 'action'), expect = one(parsed, 'expect');
+    if (parsed._.length !== 1 || !action || !expect ||
+      (view !== undefined && view !== 'narrow' && view !== 'compact' && view !== 'tablet' && view !== 'mobile' && view !== 'desktop')) throw new ThinError(USAGE);
+    const { tryEntry } = await import('../../core/thin/try.ts');
+    const name = one(parsed, 'study');
+    const back = one(parsed, 'return-action'), marker = one(parsed, 'restore');
+    if ((back !== undefined || marker !== undefined) && (!name || !back?.trim() || !marker?.trim())) {
+      throw new ThinError('use --study <name> --return-action <selector> --restore <selection> together');
+    }
+    const returnTo = back && marker ? { action: back, marker } : undefined;
+    const report = await tryEntry(parsed._[0]!, action, expect, view, parsed.flags.has('reload'), one(parsed, 'headline'), one(parsed, 'expect-text'),
+      name === undefined ? undefined : { name, writer: writer(), ...(returnTo ? { returnTo } : {}) });
+    if (json) await emit(report);
+    else for (const t of report.trials) {
+      console.log(`${t.view} ${t.width}×${t.height}: ${t.ok ? 'OK' : 'FAIL'} ${t.reason}` +
+        (t.top === null ? '' : ` (action ${t.actionSize?.width}×${t.actionSize?.height}, y=${t.top}–${t.bottom})`));
+      if (t.study) console.log('  compare ' + [t.study.before, t.study.after, t.study.returned].filter(Boolean).join(' '));
+      if (t.metricStack) console.log('  review [metric-stack] ' + t.metricStack);
+      if (t.headline) {
+        console.log('  headline ' + t.headline.lines.map(l => `${l.text} (${l.width}px)`).join(' / '));
+        for (const note of t.headline.notes) console.log('  review ' + note);
+      }
+    }
+    process.exit(report.ok ? 0 : 1);
+  }
+
   if (sub === 'check') {
     const targets = parsed._;
     if (targets.length === 0) throw new ThinError(USAGE);
+    const frame = one(parsed, 'frame');
     const { thinCheck } = await import('../../core/thin/check.ts');
     const defects: string[] = [], tells: string[] = [];
     for (const target of targets) {
+      if (frame !== undefined) {
+        const { inspectFrame } = await import('../../core/thin/frame.ts');
+        const found = await inspectFrame(target, frame);
+        tells.push(...found.tells.map(line => `${target}: ${line}`));
+        continue;
+      }
       const found = await thinCheck(target);
       defects.push(...found.defects.map(line => `${target}: ${line}`));
       tells.push(...found.tells.map(line => `${target}: ${line}`));
     }
     if (json) await emit({ defects, tells });
+    else if (frame !== undefined) console.log(tells.join('\n') || 'no clipping found in selected frames');
     else console.log([defects.length === 0 ? 'no defects found: no broken layout, no text off the edge, no dead control' : defects.join('\n'),
-      ...(tells.length === 0 ? [] : ['', 'Template tells to subtract (take each out unless this page\'s content needs it):', ...tells])].join('\n'));
+      ...(tells.length === 0 ? [] : ['', 'Review these layout and template findings at the reported widths:', ...tells])].join('\n'));
     process.exit(defects.length === 0 ? 0 : 1);
   }
 
@@ -177,7 +245,15 @@ export async function runThin(args: readonly string[]): Promise<never> {
       : out !== undefined ? projectRelative(root, out) : resultDir(requireThinState(root).cycle);
     const { shoot, slug } = await import('../../core/thin/capture.ts');
     const name = slug(one(parsed, 'name') ?? (/^https?:/.test(target) ? new URL(target).pathname.replace(/\/$/, '') || 'home' : target.replace(/\.html?$/i, '')));
-    const files = await shoot(target, writer(), dir, name);
+    const frame = one(parsed, 'frame');
+    let files: string[];
+    if (frame !== undefined) {
+      const { inspectFrame } = await import('../../core/thin/frame.ts');
+      const file = `${dir}/${name}-frame.png`;
+      const { png } = await inspectFrame(target, frame, true);
+      put(writer(), file, png!);
+      files = [file];
+    } else files = await shoot(target, writer(), dir, name);
     if (json) await emit({ files });
     else console.log(`${files.join('\n')}\nlook at them before going on`);
     process.exit(0);
@@ -258,11 +334,12 @@ export async function runThin(args: readonly string[]): Promise<never> {
     const begun = writeThinState(write, next);
     write.mkdir(resultDir(begun.cycle));
     const carried = [THIN_MEMO, THIN_REFERENCE, ...begun.survivors, ...(begun.kind === 'redesign' ? [THIN_BEFORE] : [])];
-    if (json) await emit({ state: begun, archive, carried });
+    if (json) await emit({ state: begun, archive, carried, studies: studyBrief(begun.kind) });
     else console.log([phaseLine(begun),
       `cycle ${state.best ?? state.cycle}'s work archived to ${archive.dir} (${archive.archived.length} files; never read it), starting state restored`,
       ...(archive.unrestorable.length === 0 ? [] : [`could not restore (too large for the baseline): ${archive.unrestorable.join(', ')}`]),
       `carried: ${carried.join(', ')}`,
+      ...studyLines(begun.kind),
       `next: ${nextStep(begun)}`].join('\n'));
     process.exit(0);
   }

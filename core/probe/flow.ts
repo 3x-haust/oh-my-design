@@ -1,24 +1,9 @@
-// Multi-screen flow probe — plan validation (increment 1, additive and not yet browser-executed).
-//
-// `validateProbePlan` in ./index.ts validates a SINGLE-screen scenario: one `page.goto(url)` and a
-// list of click/fill/press steps on that one page. A real app is a sequence of screens — login →
-// onboarding → dashboard → settings — and the failures that hurt most are the ones that only appear
-// ACROSS screens: a dead end (a screen with no declared way forward), and state loss (a value entered
-// early that is gone by a later screen). Those were only an eye/advisory judgment. This is the
-// verifiable contract for a multi-screen flow: an ordered, linear sequence of screens, each proving it
-// actually loaded (an arrival expectation, so a broken transition is a dead end, not a silent pass),
-// each non-terminal screen declaring how it advances to the next, and declared state that must survive
-// forward across screens.
-//
-// It reuses ./index.ts's step and expectation validators verbatim, so a flow inherits the same security
-// constraints as a single-screen probe (non-destructive, no credential fills, safe key allowlist). It
-// is NOT yet wired into a browser executor or the evals — capture and wiring are later increments — so
-// the existing single-screen probe is untouched.
-
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { checkExpectation, type Expectation, type Step, validateProbeExpectation, validateProbeStep } from './index.ts';
+// A flow walks the product's own controls in a single context. Only the first
+// screen is opened directly. Each later arrival and carried value is observed.
+import type { Page } from 'playwright';
+import { observe, perform, pointerMode } from './interaction.ts';
+import { serveDirectory } from '../render/serve.ts';
+import { type Expectation, type Step, validateProbeExpectation, validateProbeStep } from './index.ts';
 
 export const PROBE_FLOW_SCHEMA = 'probe-flow-v1' as const;
 
@@ -48,6 +33,7 @@ export type StateCarry = {
 export type ProbeFlow = {
   readonly schema: typeof PROBE_FLOW_SCHEMA;
   readonly name: string;
+  readonly pointer?: 'touch' | 'mouse';
   readonly destructive: false;
   readonly screens: readonly ProbeScreen[];
   readonly carries: readonly StateCarry[];
@@ -64,7 +50,7 @@ const closedKeys = (record: Record<string, unknown>, allowed: readonly string[],
 /** A safe, local, production-reachable route: '/'-rooted, no scheme, no traversal, no backslash. */
 function safeRoute(value: unknown, reason: string): string {
   const route = nonEmpty(value, reason);
-  if (!route.startsWith('/') || /^[a-z]+:\/\//i.test(route) || route.includes('\0') || route.includes('\\')) {
+  if (!route.startsWith('/') || route.startsWith('//') || /^[a-z]+:\/\//i.test(route) || route.includes('\0') || route.includes('\\')) {
     fail(`${reason} — must be a local '/'-rooted path`);
   }
   if (route.split('/').some((part) => part === '..' || part === '.')) fail(`${reason} — must not contain path traversal`);
@@ -81,10 +67,13 @@ function safeRoute(value: unknown, reason: string): string {
  */
 export function validateProbeFlow(input: unknown): ProbeFlow {
   const raw = object(input, 'flow must be an object');
-  closedKeys(raw, ['schema', 'name', 'destructive', 'screens', 'carries'], 'flow has unknown or missing keys');
+  closedKeys(raw, ['schema', 'name', 'destructive', 'screens', 'carries', 'pointer'], 'flow has unknown or missing keys');
   if (raw['schema'] !== PROBE_FLOW_SCHEMA) fail(`schema must be ${PROBE_FLOW_SCHEMA}`);
   nonEmpty(raw['name'], 'name is required');
   if (raw['destructive'] !== false) fail('a flow probe is never destructive');
+
+  if (raw['pointer'] !== undefined && raw['pointer'] !== 'touch' && raw['pointer'] !== 'mouse')
+    fail('pointer must be touch or mouse');
 
   const screens: unknown[] = Array.isArray(raw['screens']) ? raw['screens'] : fail('screens must be an array');
   if (screens.length < 2) fail('a flow needs at least two screens — a single screen is the existing single-screen probe');
@@ -142,7 +131,7 @@ export function validateProbeFlow(input: unknown): ProbeFlow {
 
 // ── Browser executor (increment 2): run a validated flow and observe dead ends and state loss ──
 
-export type FlowStepResult = { readonly action: string; readonly ok: boolean; readonly expectations: readonly { readonly ok: boolean }[] };
+export type FlowStepResult = { readonly action: string; readonly ok: boolean; readonly expectations: readonly { readonly ok: boolean; readonly reason?: string }[] };
 export type FlowScreenResult = {
   readonly screenId: string;
   readonly route: string;
@@ -155,30 +144,39 @@ export type FlowCarryResult = StateCarry & {
   readonly preserved: boolean;
   readonly observed: { readonly from: string | null; readonly to: string | null };
 };
-export type ProbeFlowWarning = { readonly id: 'FLOW-DEAD-END' | 'FLOW-STATE-LOSS'; readonly severity: 'warn'; readonly message: string };
+export type ProbeFlowWarning = { readonly id: 'FLOW-DEAD-END' | 'FLOW-STATE-LOSS' | 'FLOW-STEP-FAILED'; readonly severity: 'warn'; readonly message: string };
 export type ProbeFlowResult = {
   readonly schema: typeof PROBE_FLOW_SCHEMA;
   readonly name: string;
   readonly base: string;
+  readonly pointer: 'touch' | 'mouse';
+  readonly viewport: { readonly width: number; readonly height: number };
   readonly screens: readonly FlowScreenResult[];
   readonly carries: readonly FlowCarryResult[];
   readonly warnings: readonly ProbeFlowWarning[];
 };
 
-/** Resolve the first screen's route to a real URL. Later screens are reached by their own navigation. */
-function resolveScreenUrl(base: string, route: string): string {
-  if (/^https?:\/\//.test(base)) {
-    const url = new URL(base);
-    if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error('flow probe refuses remote targets');
-    url.pathname = route;
-    return url.href;
+async function openEntry(base: string, route: string) {
+  const remote = /^https?:\/\//.test(base);
+  const server = remote ? null : await serveDirectory(base);
+  try {
+    const root = new URL(server?.origin ?? base);
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(root.hostname) || root.username || root.password)
+      throw new Error('flow probe requires an unauthenticated local target');
+    const url = new URL(route, root);
+    if (url.origin !== root.origin) throw new Error('flow probe refuses remote targets');
+    if (server) {
+      if (url.pathname.endsWith('/')) url.pathname += 'index.html';
+      else if (!/\.html?$/i.test(url.pathname)) url.pathname += '.html';
+    }
+    return { url, server };
+  } catch (error) {
+    await server?.close();
+    throw error;
   }
-  const path = resolve(base, `${route.replace(/^\//, '')}.html`);
-  if (!existsSync(path)) throw new Error(`no such screen page: ${path}`);
-  return pathToFileURL(path).href;
 }
 
-async function captureValue(page: import('playwright').Page, locator: string): Promise<string | null> {
+async function captureValue(page: Page, locator: string): Promise<string | null> {
   const el = page.locator(locator).first();
   if ((await el.count()) === 0) return null; // absent — never auto-wait 30s for an element on another screen
   const input = await el.inputValue({ timeout: 1000 }).catch(() => null);
@@ -191,7 +189,7 @@ async function captureValue(page: import('playwright').Page, locator: string): P
  * Runs a validated multi-screen flow in a real headless browser. It navigates the first screen, then
  * follows each screen's own steps into the next; a screen whose arrival expectations fail was never
  * reached — that transition is a runtime DEAD END (FLOW-DEAD-END) and the run stops there. Declared
- * state carries are captured on the earlier screen (after each step, so a filled value is seen before it
+ * state carries are captured on the earlier screen (before each step, so a filled value is seen before it
  * navigates away) and compared on the later screen; a value that did not survive forward is STATE LOSS
  * (FLOW-STATE-LOSS). It reuses the single-screen step execution and expectation checks, and never fills
  * a credential or runs a destructive action (the plan is validated first).
@@ -203,9 +201,19 @@ export async function runProbeFlow(
 ): Promise<ProbeFlowResult> {
   const validated = validateProbeFlow(flow);
   const { chromium } = await import('playwright');
-  const browser = await chromium.launch({ headless: true });
+  const entry = await openEntry(base, validated.screens[0]!.route);
+  const browser = await chromium.launch({ headless: true }).catch(async error => {
+    await entry.server?.close();
+    throw error;
+  });
   try {
-    const page = await browser.newPage({ viewport });
+    const pointer = pointerMode(viewport.width, validated.pointer);
+    const touch = pointer === 'touch';
+    const context = await browser.newContext({ viewport, isMobile: touch, hasTouch: touch, serviceWorkers: 'block' });
+    await context.route('**/*', route => new URL(route.request().url()).origin === entry.url.origin
+      ? route.continue() : route.abort());
+    const page = await context.newPage();
+    page.setDefaultTimeout(3500);
     const screens: FlowScreenResult[] = [];
     const carries: FlowCarryResult[] = [];
     const warnings: ProbeFlowWarning[] = [];
@@ -213,17 +221,14 @@ export async function runProbeFlow(
 
     for (let i = 0; i < validated.screens.length; i += 1) {
       const screen = validated.screens[i] as ProbeScreen;
-      if (i === 0) await page.goto(resolveScreenUrl(base, screen.route), { waitUntil: 'networkidle' });
-      else await page.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(() => {});
+      if (i === 0) await page.goto(entry.url.href, { waitUntil: 'domcontentloaded', timeout: 15000 });
 
       // Arrival: did we actually land on this screen? A failure is a dead end.
-      let arrivalOk = true;
-      for (const exp of screen.arrival as readonly Expectation[]) {
-        if (!(await checkExpectation(page, exp))) arrivalOk = false;
-      }
-      if (!arrivalOk) {
+      const arrival = await observe(page, screen.arrival as readonly Expectation[]);
+      if (!arrival.every(result => result.ok)) {
+        const detail = arrival.flatMap(result => result.reason ? [result.reason] : []);
         screens.push({ screenId: screen.screenId, route: screen.route, arrivalOk: false, steps: [] });
-        warnings.push({ id: 'FLOW-DEAD-END', severity: 'warn', message: `screen '${screen.screenId}' (${screen.route}) was not reached — the transition into it is a dead end` });
+        warnings.push({ id: 'FLOW-DEAD-END', severity: 'warn', message: `screen '${screen.screenId}' (${screen.route}) was not reached — the transition into it is a dead end${detail.length ? ': ' + detail.join(', ') : ''}` });
         break;
       }
 
@@ -246,27 +251,28 @@ export async function runProbeFlow(
           if (value !== null && value !== '') captured.set(index, value);
         }
       };
-      await captureFroms();
-
       const stepResults: FlowStepResult[] = [];
       for (const step of screen.steps as readonly Step[]) {
-        let ok = true;
-        try {
-          if (step.action === 'click') await page.locator(step.selector!).click();
-          else if (step.action === 'fill') await page.locator(step.selector!).fill(step.value!);
-          else if (step.selector) await page.locator(step.selector).press(step.key!);
-          else await page.keyboard.press(step.key!);
-        } catch { ok = false; }
-        const expectations: { ok: boolean }[] = [];
-        for (const exp of step.expect ?? []) expectations.push({ ok: await checkExpectation(page, exp) });
-        stepResults.push({ action: step.action, ok, expectations });
-        await captureFroms(); // re-capture after each step, so a filled value is seen before it navigates away
+        // The next screen may reuse the same selector. Read the source before
+        // activation and never sample the destination as its own evidence.
+        await captureFroms();
+        const previous = (screen.steps as readonly Step[])[stepResults.length - 1];
+        const actionFailure = await perform(page, step, previous, touch);
+        const expectations = await observe(page, step.expect ?? []);
+        const failed = expectations.flatMap((result, index) => result.ok ? [] : [index + 1]);
+        if (actionFailure || failed.length) {
+          const detail = expectations.flatMap(result => result.reason ? [result.reason] : []);
+          const reason = actionFailure ?? `expectation ${failed.join(', ')} unmet${detail.length ? ' — ' + detail.join(', ') : ''}`;
+          warnings.push({ id: 'FLOW-STEP-FAILED', severity: 'warn',
+            message: `screen '${screen.screenId}' step ${stepResults.length + 1} (${step.action}): ${reason}` });
+        }
+        stepResults.push({ action: step.action, ok: !actionFailure && !failed.length, expectations });
       }
       screens.push({ screenId: screen.screenId, route: screen.route, arrivalOk: true, steps: stepResults });
     }
 
-    return { schema: PROBE_FLOW_SCHEMA, name: validated.name, base, screens, carries, warnings };
+    return { schema: PROBE_FLOW_SCHEMA, name: validated.name, base, pointer, viewport: { ...viewport }, screens, carries, warnings };
   } finally {
-    await browser.close();
+    try { await browser.close(); } finally { await entry.server?.close(); }
   }
 }

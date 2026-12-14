@@ -822,7 +822,24 @@ with reasons. `static` records both probes N/A with reasons. Never add fake erro
 recovery UI to make an inapplicable gate look complete. An eye makes interaction claims only
 from supplied probe evidence.
 
-A `stateful` surface that spans two or more reachable screens — a login → onboarding → dashboard sequence, a multi-step form or wizard — additionally supplies `.omd/probes/flow.json` and runs `omd flow-probe`, which walks the declared screen sequence in one browser. A screen that is never reached, because a control leads nowhere, is a dead end (`FLOW-DEAD-END`); a value entered early that does not survive forward to a later screen is state loss (`FLOW-STATE-LOSS`). On a `product`/`mixed` surface both are RED — a real UX failure, not advisory — because a broken cross-screen path fails the task no matter how correct each single screen is in isolation. The eye makes cross-screen navigation and state-continuity claims only from this flow-probe evidence, never from inspecting one screen; a single-screen surface records the flow probe N/A with a reason.
+A `stateful` surface that spans two or more reachable screens — a login → onboarding → dashboard sequence, a multi-step form or wizard — additionally supplies `.omd/probes/flow.json` and runs `omd flow-probe <local-directory|local-url> [--viewport WxH]`, which walks the declared screen sequence in one browser. A screen that is never reached, because a control leads nowhere, is a dead end (`FLOW-DEAD-END`); a value entered early that does not survive forward to a later screen is state loss (`FLOW-STATE-LOSS`). On a `product`/`mixed` surface both are RED — a real UX failure, not advisory — because a broken cross-screen path fails the task no matter how correct each single screen is in isolation. An action or declared expectation that fails is reported as `FLOW-STEP-FAILED` with its screen and step, even when the following screen loads. Use synthetic inputs because the local report records carried values. The eye makes cross-screen navigation and state-continuity claims only from this flow-probe evidence, never from inspecting one screen; a single-screen surface records the flow probe N/A with a reason.
+
+In local `probe` and `flow-probe` plans, a declared click uses a touch tap at widths up to 768px and a mouse click above that.
+The optional top-level `pointer` field accepts `touch` or `mouse` for an explicit mode. The report records the mode.
+To test keyboard access, use a selector-free `press` with key `Tab` or `Shift+Tab` and
+`{"type":"focused","selector":"#save"}` in its expectations. A following targeted keypress or fill
+checks where Tab actually landed. A directly targeted press on its own can focus the named element.
+For visual outcomes, `visible` and `text` check on-screen exposure. Focus alone cannot prove an action succeeded.
+For a seat number, quantity or other specific value, target its own visible element with
+`{"type":"exact-text","selector":"#seat","value":"B3"}`. Plain `text` allows substrings.
+The exact check folds whitespace, preserves case and samples the result for at least 350ms.
+For a saved value, use `omd thin try <page> --action "#B3" --expect "#seat" --expect-text "B3" --reload`.
+Check the new value before and after reload. An existing label may change in place. Without
+`--expect-text` the selector checks visibility only. Use synthetic values.
+For alert and status messages, check that the full text fits inside the visible area. Use a specific result
+or error element. Large containers may include covered children. For a local failure fixture, declare
+the error text and retained field values before an explicit retry and check the recovered result.
+Touch emulation does not open a physical device's software keyboard.
 
 ## UX acceptance contract
 

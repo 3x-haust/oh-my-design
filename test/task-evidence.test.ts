@@ -15,7 +15,7 @@ interface ProbeEvidence { planPath: string; planSha256: string; resultPath: stri
 interface CaptureAuthorization { schemaVersion: 1; buildSha256: string; executionId: string; taskId: string; route: string; target: string; viewport: Viewport; capturePath: string; captureSha256: string; role: 'render' | 'transient' }
 interface RenderEvidence extends Artifact { viewport: Viewport; authorization: CaptureAuthorization }
 interface TransientEvidence extends Artifact { captureMode: 'settled' | 'reduced-motion'; probeRole: 'primary' | 'recovery'; stateSelector: string; stepIndex: number; viewport: Viewport; authorization: CaptureAuthorization }
-interface PlanExpectation { type: 'visible' | 'hidden' | 'text' | 'attribute' | 'url'; selector?: string; name?: string; value?: string }
+interface PlanExpectation { type: 'visible' | 'exact-text' | 'focused' | 'hidden' | 'text' | 'attribute' | 'url'; selector?: string; name?: string; value?: string }
 interface PlanStep { action: 'click' | 'fill' | 'press'; selector?: string; value?: string; key?: string; expect: PlanExpectation[] }
 interface ProbePlanFixture { name: string; destructive: false; steps: PlanStep[] }
 interface ResultExpectation { type: PlanExpectation['type']; selector?: string; name?: string; value?: string; ok: boolean }
@@ -294,6 +294,25 @@ test('task evidence rejects stale builds and self-hashed unauthorized PNG captur
     assert.throws(() => publishTaskEvidence(item.root, item.input, item.writer), /exact product-capture-result payload/);
   } finally { item.cleanup(); }
 });
+test('task evidence rejects focus alone as an activation outcome and refuses failed tab order', () => {
+  const item = fixture();
+  try {
+    fail(item, manifest => {
+      const probe = primaryOf(taskOf(manifest));
+      const plan = readArtifact<ProbePlanFixture>(item, probe.planPath);
+      const result = readArtifact<ProbeResultFixture>(item, probe.resultPath);
+      plan.steps[0]!.expect = [{ type: 'focused', selector: '#save' }];
+      result.steps[0]!.expectations = [{ type: 'focused', selector: '#save', ok: true }];
+      probe.planSha256 = writeArtifact(item, probe.planPath, plan).sha256;
+      probe.resultSha256 = writeArtifact(item, probe.resultPath, result).sha256;
+    }, /successful observable/);
+    fail(item, manifest => {
+      const probe = primaryOf(taskOf(manifest));
+      const result = readArtifact<ProbeResultFixture>(item, probe.resultPath);
+      probe.resultSha256 = writeArtifact(item, probe.resultPath, { ...result, warnings: [{ id: 'PROBE-TAB-DISORDER' }] }).sha256;
+    }, /successful local task route/);
+  } finally { item.cleanup(); }
+});
 test('probe bindings reject remote targets, expectation-only locators, and missing observables', () => {
   const item = fixture();
   try {
@@ -468,5 +487,31 @@ test('probe results cannot be reused across distinct task identities', () => {
       second.resultPath = first.resultPath;
       second.resultSha256 = first.resultSha256;
     }, /probe execution or result cannot be reused across tasks/);
+  } finally { item.cleanup(); }
+});
+
+test('task evidence binds exact text and rejects substitution with substring evidence', () => {
+  const item = fixture();
+  try {
+    const probe = primaryOf(taskOf(item.manifest));
+    const plan = readArtifact<ProbePlanFixture>(item, probe.planPath);
+    const result = readArtifact<ProbeResultFixture>(item, probe.resultPath);
+    const expected = { type: 'exact-text' as const, selector: '#saved', value: 'B3' };
+    plan.steps[0]!.expect = [expected];
+    result.steps[0]!.expectations = [{ ...expected, ok: true }];
+    probe.planSha256 = writeArtifact(item, probe.planPath, plan).sha256;
+    probe.resultSha256 = writeArtifact(item, probe.resultPath, result).sha256;
+    writeFileSync(item.input, JSON.stringify(item.manifest));
+    item.snapshot();
+    authorizeTaskEvidencePayloads(item, item.manifest);
+    publishTaskEvidence(item.root, item.input, item.writer);
+    for (const change of [{ type: 'text' as const }, { value: 'B30' }]) {
+      fail(item, manifest => {
+        const primary = primaryOf(taskOf(manifest));
+        const evidence = readArtifact<ProbeResultFixture>(item, primary.resultPath);
+        evidence.steps[0]!.expectations = [{ ...expected, ...change, ok: true }];
+        primary.resultSha256 = writeArtifact(item, primary.resultPath, evidence).sha256;
+      }, /probe expectation failed/);
+    }
   } finally { item.cleanup(); }
 });

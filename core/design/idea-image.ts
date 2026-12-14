@@ -16,8 +16,8 @@ import { PNG } from 'pngjs';
 export const IDEA_DIRECTORY = '.omd/ideas';
 const IDEA_UNAVAILABLE_PATH = `${IDEA_DIRECTORY}/unavailable.json`;
 
-/** A graphic idea (one object), a page idea (a section or screen laid out), a concept board (the whole product) or an asset candidate (one set). */
-export const IDEA_KINDS = ['graphic', 'page', 'board', 'asset'] as const;
+/** A graphic idea (one object), a page idea (a section or screen laid out), a concept board (the whole product), an asset candidate (one set) or a photograph (one scene). */
+export const IDEA_KINDS = ['graphic', 'page', 'board', 'asset', 'photo'] as const;
 export type IdeaKind = (typeof IDEA_KINDS)[number];
 /** Drafts of whole pages or products: decision material that never ships as an image on the page. */
 export const MOCKUP_KINDS: ReadonlySet<IdeaKind> = new Set(['page', 'board']);
@@ -48,21 +48,30 @@ export function ideationRecorded(root: string, kind: IdeaKind = 'graphic'): bool
 /** Returns the generated image when the runner can find it without the model copying it (see codexImageRunner). */
 export type IdeaImageRunner = (directory: string, instruction: string, references: readonly string[]) => string | void;
 
-/** Codex keeps each generated image under $CODEX_HOME/generated_images/<session>/; the newest one since `since`. */
-function newestGeneratedImage(since: number): string | undefined {
-  const root = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'generated_images');
-  if (!existsSync(root)) return undefined;
-  const files = readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry => {
-    const directory = join(root, entry.name);
-    return readdirSync(directory).filter(name => name.endsWith('.png')).map(name => join(directory, name));
-  }).map(path => ({ path, time: statSync(path).mtimeMs })).filter(file => file.time >= since);
-  return files.sort((left, right) => right.time - left.time)[0]?.path;
+/**
+ * Codex keeps each generated image under $CODEX_HOME/generated_images/<session>/. The session is the one this
+ * codex exec started (its `thread.started` event): images from any other session, such as a second idea drawn at
+ * the same time or another project's run, are never taken.
+ */
+export function sessionGeneratedImage(events: string, since: number, root = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'generated_images')): string | undefined {
+  const session = events.split('\n').flatMap(line => {
+    try {
+      const event = JSON.parse(line) as { type?: unknown; thread_id?: unknown };
+      return event.type === 'thread.started' && typeof event.thread_id === 'string' && /^[\w-]+$/.test(event.thread_id) ? [event.thread_id] : [];
+    } catch { return []; }
+  })[0];
+  if (session === undefined) return undefined;
+  const directory = join(root, session);
+  if (!existsSync(directory)) return undefined;
+  return readdirSync(directory).filter(name => name.endsWith('.png')).map(name => join(directory, name))
+    .map(path => ({ path, time: statSync(path).mtimeMs })).filter(file => file.time >= since)
+    .sort((left, right) => right.time - left.time)[0]?.path;
 }
 
 export const codexImageRunner: IdeaImageRunner = (directory, instruction, references) => {
   const started = Date.now() - 1_000;
-  const result = spawnSync('codex', ['exec', '-s', 'workspace-write', '--skip-git-repo-check', '-C', directory,
-    ...references.flatMap(path => ['-i', path]), '-'], { input: instruction, encoding: 'utf8', timeout: 600_000, stdio: ['pipe', 'pipe', 'pipe'] });
+  const result = spawnSync('codex', ['exec', '--json', '-s', 'workspace-write', '--skip-git-repo-check', '-C', directory,
+    ...references.flatMap(path => ['-i', path]), '-'], { input: instruction, encoding: 'utf8', timeout: 600_000, stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   if (result.error !== undefined || result.status !== 0) {
     // The last line Codex printed says why (not logged in, quota, network); it carries no project content.
     const reason = `${result.stderr ?? ''}`.trim().split('\n').filter(line => /error|denied|login|auth|quota|limit|network|failed/i.test(line)).at(-1)?.slice(0, 200);
@@ -70,8 +79,8 @@ export const codexImageRunner: IdeaImageRunner = (directory, instruction, refere
       + 'Sketch the idea directly in code instead; idea images are optional.');
   }
   // Inside a sandboxed host Codex cannot nest its own command sandbox, so the image is taken from where Codex
-  // stored it rather than relying on the model to copy it.
-  return newestGeneratedImage(started);
+  // stored it for this session rather than relying on the model to copy it.
+  return sessionGeneratedImage(`${result.stdout ?? ''}`, started);
 };
 
 const slug = (value: string): string => value.toLowerCase().replace(/[^a-z0-9가-힣]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'idea';
@@ -83,9 +92,10 @@ export const IDEA_IMAGE_TOOL = 'codex exec (image_generation)';
 
 const PROMPT_HINT: Readonly<Record<IdeaKind, string>> = {
   graphic: 'describe the section\'s claim, the protagonist object, its material and light, and the framing',
-  page: 'describe the section\'s exact copy, the layout (what sits where and how large), the type, the graphic or product proof and its place, and the palette',
+  page: 'describe the section\'s exact copy, its idea and lead, the layout (what sits where and how large) and its visual direction in materials: palette, typeface, surfaces and depth, imagery style',
   board: 'describe the product, its key screens or sections with their real content, the palette, the type, the asset style and the mood the board must show',
   asset: 'describe the set: which items (one per job), their one shared style (form, material, light, line, colour), the size they are seen at, and the plain background',
+  photo: 'describe the scene as a photographer would shoot it for this business: who or what, where, the moment, the light and the framing',
 };
 
 const TRANSIENT_FAILURE = /rate limit|too many requests|\b429\b|ECONNRESET|stream disconnected/i;
@@ -98,12 +108,16 @@ export function ideaInstruction(kind: IdeaKind, prompt: string, viewport: 'deskt
     ONE_IMAGE,
     // A mobile app is drafted at the size it is used: a landscape draft of a phone screen settles a layout the app never has.
     viewport === 'mobile'
-      ? 'It is a designer\'s draft of one mobile app screen seen flat at phone width, a tall portrait frame about 390 by 844, not a device '
-        + 'mockup and not a desktop layout: it will not ship, it settles the screen\'s composition before it is built in HTML.'
-      : 'It is a designer\'s draft of one landing-page section seen flat at desktop width, a wide landscape frame, not a device mockup '
-        + 'and not a whole tall page: it will not ship, it settles the section\'s composition before it is built in HTML.',
+      ? 'It is one mobile app screen seen flat at phone width, a tall portrait frame about 390 by 844, not a device '
+        + 'mockup and not a desktop layout.'
+      : 'Use the requested medium and aspect ratio (including print and slides). Otherwise draw one flat desktop view about 1440 by 900, '
+        + 'edge to edge, without a device or presentation backdrop.',
+    'Draw it finished, as it ships, at the polish of the best shipped products: final type, colour, surfaces, light, icons and '
+      + 'every detail, never a wireframe or a flat grey mock. Follow its visual direction exactly; never fall back on warm cream paper, forest green or an editorial serif it did not ask for. The HTML '
+      + 'build will be made to match it.',
     'Draw one composition only: when the description offers alternatives, draw the first; each other alternative is its own idea image.',
-    'Set the given copy exactly, large enough to read, with real hierarchy between headline, body and actions.',
+    'Set the given copy exactly, large enough to read. Respect the reading order and leave room for the primary task. '
+      + 'Do not invent metrics, repeat data in extra panels or add ornamental badges. Keep one consistent illustration and icon language.',
     `Section: ${prompt}`,
   ] : kind === 'board' ? [
     ONE_IMAGE,
@@ -115,6 +129,13 @@ export function ideaInstruction(kind: IdeaKind, prompt: string, viewport: 'deskt
       + 'for (a layout, an icon style, a material), never its subject, copy, logo or brand.' : '',
     'Real content in the product\'s language, readable; no device frames, no real people, no other company\'s logo.',
     `Product: ${prompt}`,
+  ] : kind === 'photo' ? [
+    ONE_IMAGE,
+    `It is one photograph for the product's own page, ${viewport === 'mobile' ? 'a portrait frame' : 'a wide landscape frame'}, as a professional `
+      + 'photographer would shoot it on assignment for this business: a real scene, natural light, honest materials and wear, never a staged stock look.',
+    'People in it are ordinary, fictional and unposed, not anyone real or famous. No text, logos, watermarks, UI or device screens.',
+    referenced ? 'The attached images are kept references: take their light, colour and framing, never their subject or branding.' : '',
+    `Scene: ${prompt}`,
   ] : kind === 'asset' ? [
     ONE_IMAGE,
     'It is one candidate set of a product\'s own assets, drawn to be cut out and shipped in the product: every item in one consistent style '

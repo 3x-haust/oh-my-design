@@ -32,7 +32,8 @@ const images = (root: string, dir: string): string[] => existsSync(join(root, di
 function copyCapture(writer: ProjectWriteAdapter, source: string, targetDir: string, index: number): string[] {
   const label = String(index + 1).padStart(2, '0');
   const extension = extname(source).toLowerCase();
-  if (extension === '.png') {
+  // Keep a print or slide composition intact even when it has a tall aspect ratio.
+  if (extension === '.png' && !source.endsWith('-frame.png')) {
     let png: PNG | undefined;
     try { png = PNG.sync.read(readFileSync(source)); } catch { png = undefined; }
     if (png !== undefined) {

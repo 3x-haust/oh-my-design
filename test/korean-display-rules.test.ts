@@ -114,3 +114,22 @@ test('KO-TEXT-CLIP stays clear when Korean copy fits its clipping ancestor', () 
   const violations = check(normalize({ nodes: [parent, child] }), builtin, { categories: ['a11y'] });
   assert.ok(!violations.some((violation) => violation.id === 'KO-TEXT-CLIP'));
 });
+
+test('Korean wrap review respects punctuation, explicit separation and character-based typography', () => {
+  const line = (text: string, y: number) => ({ graphemes: [{ text, box: { x: 0, y, w: 90, h: 24 } }] });
+  for (const [left,right] of [['완료.', '다음'], ['대출', '·반납'], ['언제', ' 어디서']] as const) {
+    assert.deepEqual(koreanViolations(koreanText({ textLines: [line(left, 0), line(right, 24)] })), []);
+  }
+  const textLines = [line('신', 0), line('청한', 24)];
+  assert.deepEqual(koreanViolations(koreanText({ koreanWrap: 'character', textLines })), []);
+  assert.deepEqual(koreanViolations(koreanText({ textLines: [textLines[0]!, { ...textLines[1]!, separated: true }] })), []);
+  const [split] = koreanViolations(koreanText({ textLines }));
+  assert.equal(split?.value, '신|청');
+});
+
+test('a measured clipping path identifies the text box itself even when there is no parent', () => {
+  const [clipped] = koreanViolations(koreanText({ koreanClip: 'body/p.notice' }));
+  assert.equal(clipped?.id, 'KO-TEXT-CLIP');
+  assert.equal(clipped.value, 'body/p.notice');
+  assert.deepEqual(koreanViolations(koreanText({ koreanClip: null })), []);
+});

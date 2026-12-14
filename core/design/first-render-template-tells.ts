@@ -10,7 +10,7 @@ import { check, loadRules } from '../rules/engine.ts';
 const RULES_ROOT = fileURLToPath(new URL('../rules/builtin', import.meta.url));
 const LANDING_RULES_ROOT = fileURLToPath(new URL('../rules/landing', import.meta.url));
 const LIMIT = 24;
-const A11Y_TELLS = /^(?:FOCUS-|A11Y-HEADING-|KO-(?:MIDWORD|DISPLAY)-)/;
+const A11Y_TELLS = /^(?:FOCUS-|A11Y-HEADING-|KO-(?:MIDWORD|DISPLAY|CONTROL|TEXT)-)/;
 
 export type FirstRenderTemplateTell = Readonly<{ viewId: string; rule: string; path: string; message: string }>;
 

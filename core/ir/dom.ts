@@ -139,14 +139,16 @@ export function extractInPage(maxNodes: number, selector?: string | null, option
    */
   const directTextLines = (el: Element): NonNullable<RawIr['nodes'][number]['textLines']> => {
     type Grapheme = NonNullable<RawIr['nodes'][number]['textLines']>[number]['graphemes'][number];
-    const lines: Array<{ top: number; graphemes: Grapheme[] }> = [];
+    const lines: Array<{ top: number; graphemes: Grapheme[]; separated?: true }> = [];
+    let separated = false;
+    const range = document.createRange();
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
     for (const child of Array.from(el.childNodes)) {
-      if (child.nodeType !== 3) continue;
+      if (child.nodeType === Node.ELEMENT_NODE) separated = true;
+      if (child.nodeType !== Node.TEXT_NODE) continue;
       const text = child.textContent ?? '';
       for (const part of segmenter.segment(text)) {
-        const range = document.createRange();
         range.setStart(child, part.index);
         range.setEnd(child, part.index + part.segment.length);
         const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
@@ -159,14 +161,16 @@ export function extractInPage(maxNodes: number, selector?: string | null, option
         };
         const current = lines[lines.length - 1];
         if (!current || Math.abs(current.top - box.y) > 1) {
-          lines.push({ top: box.y, graphemes: [{ text: part.segment, box }] });
+          lines.push({ top: box.y, graphemes: [{ text: part.segment, box }],
+            ...(separated && lines.length ? { separated: true as const } : {}) });
         } else {
           current.graphemes.push({ text: part.segment, box });
         }
+        separated = false;
       }
     }
 
-    return lines.map((line) => ({ graphemes: line.graphemes }));
+    return lines.map(({ top: _top, ...line }) => line);
   };
 
   const px = (v: string): number => Math.round(parseFloat(v) || 0);
@@ -179,6 +183,79 @@ export function extractInPage(maxNodes: number, selector?: string | null, option
     }
     return parts.join('/');
   };
+
+  // A box can fit its parent while its own line or final glyph is hidden. Measure
+  // actual text, including the element itself. A scrollable axis remains reachable.
+  const koreanClip = (el: Element, lines: ReturnType<typeof directTextLines>): string | null => {
+    const glyphs = lines.flatMap(line => line.graphemes).filter(g => g.text.trim() && g.box.w > 0);
+    let testX = true, testY = true;
+    for (let at: Element | null = el; at && at !== document.documentElement; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.display === 'inline' || style.display === 'contents') continue;
+      if (style.textOverflow === 'ellipsis' || /^(auto|scroll)$/.test(style.overflowX)) testX = false;
+      if (parseInt(style.webkitLineClamp) > 0 || /^(auto|scroll)$/.test(style.overflowY)) testY = false;
+      const x = testX && /^(hidden|clip)$/.test(style.overflowX);
+      const y = testY && /^(hidden|clip)$/.test(style.overflowY);
+      if (!x && !y) continue;
+      const r = at.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2) return null;
+      if (glyphs.some(({ box: b }) =>
+        (x && (b.x < r.left - 3 || b.x + b.w > r.right + 3)) ||
+        (y && (b.y + b.h / 2 < r.top || b.y + b.h / 2 > r.bottom)))) return pathOf(at);
+    }
+    return null;
+  };
+
+  const measureText = (el: Element, node: RawIr['nodes'][number]): void => {
+    if (isDisplayText(el)) node.displayText = true;
+    const context = el.closest('button,a[href],[role="button"],[role="tab"],input,select,textarea,summary');
+    node.textContext = context ? 'control' : el.closest('nav,[role="navigation"]') ? 'navigation'
+      : el.closest('label') ? 'label' : node.displayText ? 'display' : 'body';
+    // Korean body/control wrapping is measured, not inferred from word-break declarations.
+    // The opt-in mode also measures all Latin text without changing its display semantics.
+    const korean = Array.from(el.childNodes).some(child => child.nodeType === Node.TEXT_NODE && /\p{Script=Hangul}/u.test(child.nodeValue ?? ''));
+    if (node.displayText || korean || options.measurementDetails) {
+      const textLines = directTextLines(el);
+      node.lineCount = textLines.length;
+      if (textLines.length > 0) node.textLines = textLines;
+      if (korean) {
+        const mode = koreanWrapOf(el);
+        if (mode) node.koreanWrap = mode;
+        node.koreanClip = koreanClip(el, textLines);
+      }
+    }
+  };
+
+  // Thin checks run on several breakpoints. Reuse the same geometry as a full
+  // capture without collecting the rest of the document or measuring every glyph.
+  if (options.koreanTextOnly) {
+    const nodes: RawIr['nodes'] = [];
+    const seen = new Set<Element>();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let remaining = 16_384;
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      if (!/\p{Script=Hangul}/u.test(text.nodeValue ?? '')) continue;
+      const el = text.parentElement;
+      if (!el || seen.has(el) || el.closest('script,style,textarea,select,svg,[inert],[aria-hidden="true"]')) continue;
+      seen.add(el);
+      const r = el.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2 || r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 ||
+          !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      const length = Array.from(el.childNodes).reduce((n, child) => n + (child.nodeValue?.length ?? 0), 0);
+      if (length > remaining) continue;
+      remaining -= length;
+      const node: RawIr['nodes'][number] = {
+        id: `k${nodes.length}`, name: el.localName, type: 'TEXT', path: pathOf(el), parent: null, children: [],
+        box: { x: r.x, y: r.y, w: r.width, h: r.height }, text: ownText(el)!, interactive: isInteractive(el),
+      };
+      const heading = headingOf(el);
+      if (heading) node.heading = heading;
+      measureText(el, node);
+      nodes.push(node);
+      if (nodes.length >= maxNodes || !remaining) break;
+    }
+    return { nodes };
+  }
 
   type RenderedBeat = {
     id: string;
@@ -406,21 +483,7 @@ export function extractInPage(maxNodes: number, selector?: string | null, option
       const tw = (cs as unknown as Record<string, string>)['textWrap'];
       if (tw) node.textWrap = tw;
 
-      if (isDisplayText(el)) {
-        node.displayText = true;
-        const koreanWrap = koreanWrapOf(el);
-        if (koreanWrap) node.koreanWrap = koreanWrap;
-      }
-      const context = el.closest('button,a[href],[role="button"],[role="tab"],input,select,textarea,summary');
-      node.textContext = context ? 'control' : el.closest('nav,[role="navigation"]') ? 'navigation'
-        : el.closest('label') ? 'label' : node.displayText ? 'display' : 'body';
-      // Korean body/control wrapping is measured, not inferred from word-break declarations.
-      // The opt-in mode also measures all Latin text without changing its display semantics.
-      if (node.displayText || /[가-힣]/.test(el.textContent ?? '') || options.measurementDetails) {
-        const textLines = directTextLines(el);
-        node.lineCount = textLines.length;
-        if (textLines.length > 0) node.textLines = textLines;
-      }
+      measureText(el, node);
     }
     // Capture overflow when non-default so SYS-TEXT-CLIP can identify clipping parents.
     // Skip 'visible' (the CSS default) to keep the IR sparse.

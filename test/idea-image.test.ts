@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { generateIdeaImage } from '../core/design/idea-image.ts';
+import { generateIdeaImage, ideaInstruction, sessionGeneratedImage } from '../core/design/idea-image.ts';
 import { createTestProjectRunInvocation, createTestProjectWriteAdapter } from './helpers/project-write.ts';
 
 function project(t: test.TestContext) {
@@ -62,8 +62,8 @@ test('a page idea drafts a section flat at desktop width from words, and is told
   generateIdeaImage(root, writer, { name: 'review', prompt: 'A page lifted out of a stack of grey templates, ivory paper, warm key light' }, run);
   assert.equal(ideationRecorded(root, 'page'), false, 'a graphic idea settles one object, not the page around it');
   const page = generateIdeaImage(root, writer, { name: 'hero', prompt, kind: 'page' }, run);
-  assert.match(seen.at(-1)!, /landing-page section seen flat at desktop width, a wide landscape frame[\s\S]*Draw one composition only[\s\S]*Set the given copy exactly[\s\S]*Section: Hero:/);
-  assert.doesNotMatch(seen.at(-1)!, /No text, captions/);
+  assert.match(seen.at(-1)!, /requested medium and aspect ratio .*1440 by 900[\s\S]*Draw one composition only[\s\S]*Set the given copy exactly[\s\S]*Section: Hero:/);
+  assert.doesNotMatch(seen.at(-1)!, /No text, captions|one landing-page section/);
   assert.equal(JSON.parse(readFileSync(join(root, '.omd/ideas/hero-1.json'), 'utf8')).kind, 'page');
   assert.equal(ideationRecorded(root, 'page'), true);
   assert.deepEqual(ideaImages(root).map(idea => [idea.path, idea.kind]), [[page.path, 'page'], ['.omd/ideas/review-1.png', 'graphic']]);
@@ -84,4 +84,29 @@ test('a page idea travels to review as a deterministic narrower copy; a narrow o
   assert.ok(pageIdeaPreview(bytes).equals(preview), 'the same source always yields the same preview');
   const narrow = PNG.sync.write(new PNG({ width: 800, height: 400 }));
   assert.ok(pageIdeaPreview(narrow).equals(narrow));
+});
+
+test('a generated image is taken from the codex session that drew it, never from one drawing at the same time', t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'omd-codex-images-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const since = Date.now() - 5_000;
+  for (const [session, offset] of [['own-session', 1_000], ['other-session', 3_000]] as const) {
+    mkdirSync(join(root, session));
+    writeFileSync(join(root, session, 'image.png'), session);
+    const time = new Date(since + offset);
+    utimesSync(join(root, session, 'image.png'), time, time);
+  }
+  const events = '{"type":"thread.started","thread_id":"own-session"}\n{"type":"turn.started"}\n';
+  assert.equal(readFileSync(sessionGeneratedImage(events, since, root)!, 'utf8'), 'own-session');
+  assert.equal(sessionGeneratedImage('{"type":"turn.started"}\n', since, root), undefined);
+  assert.equal(sessionGeneratedImage('{"type":"thread.started","thread_id":"../other-session"}\n', since, root), undefined);
+  assert.equal(sessionGeneratedImage(events, since + 10_000, root), undefined);
+});
+
+test('a photograph is a shippable scene with fictional people, never a cut-out set or a page draft', () => {
+  const photo = ideaInstruction('photo', 'a plumber kneeling at an open basement water heater, torch light, morning', 'desktop', false);
+  assert.match(photo, /one photograph for the product's own page, a wide landscape frame/);
+  assert.match(photo, /ordinary, fictional and unposed, not anyone real or famous/);
+  assert.doesNotMatch(photo, /No real people, no photographs/);
+  assert.match(ideaInstruction('photo', 'a counter seen from the street at night, rain', 'mobile', false), /a portrait frame/);
 });

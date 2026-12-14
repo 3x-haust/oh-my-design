@@ -1,6 +1,7 @@
 import { PNG } from 'pngjs';
 import type { Page } from 'playwright';
 import { browserCallback } from '../ref/browser-evaluation.ts';
+import { inspectPreview } from '../render/page-health.ts';
 import { resolveRenderTarget } from '../render/serve.ts';
 
 /**
@@ -259,30 +260,43 @@ async function boxedLogos(page: Page, logos: RawPage['logos']): Promise<readonly
   return boxed;
 }
 
+// The thin loop already has a page at each width. Its entry checks run before
+// scrolling, then this pass wakes lazy content without a second navigation.
+export async function inspectLoadedPage(page: Page, viewport: 'desktop' | 'mobile') {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const step = page.viewportSize()?.height ?? 900;
+  if (height > step) {
+    for (let y = step; y < Math.min(height, 30_000); y += step) {
+      await page.evaluate(top => window.scrollTo(0, top), y);
+      await page.waitForTimeout(200);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+  }
+  const raw = await page.evaluate(measureRawPage);
+  return rawPageFindings(viewport, raw, await boxedLogos(page, raw.logos));
+}
+
 /** Measure one page (a built file, a folder or a URL) at desktop and phone width. */
 export async function observePageFindings(target: string): Promise<readonly PageFinding[]> {
   const { chromium } = await import('playwright');
   const resolved = await resolveRenderTarget(target);
-  const browser = await chromium.launch({ headless: true });
   try {
-    const findings: PageFinding[] = [];
-    for (const [viewport, size] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
-      const page = await browser.newPage({ viewport: size });
-      try {
-        await page.goto(resolved.url, { waitUntil: 'networkidle', timeout: 30_000 }).catch(() => undefined);
-        const height = await page.evaluate(() => document.documentElement.scrollHeight);
-        for (let y = 0; y < Math.min(height, 30_000); y += size.height) { await page.evaluate(top => window.scrollTo(0, top), y); await page.waitForTimeout(200); }
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForTimeout(300);
-        const raw = await page.evaluate(measureRawPage);
-        findings.push(...rawPageFindings(viewport, raw, await boxedLogos(page, raw.logos)));
-      } finally { await page.close(); }
-    }
-    return findings;
-  } finally {
-    await browser.close();
-    await resolved.close();
-  }
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const findings: PageFinding[] = [];
+      for (const [viewport, size] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
+        const page = await browser.newPage({ viewport: size });
+        try {
+          const issues = await inspectPreview(page, resolved.url, async () => {
+            findings.push(...await inspectLoadedPage(page, viewport));
+          });
+          for (const issue of issues) findings.push({ tier: 'defect', viewport, ...issue });
+        } finally { await page.close(); }
+      }
+      return findings;
+    } finally { await browser.close(); }
+  } finally { await resolved.close(); }
 }
 
 /** Three sections in a row built on one template, from the sections measured at desktop (what leads each, split header, height in half screens). */

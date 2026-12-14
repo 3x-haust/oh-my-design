@@ -2,9 +2,8 @@
 # `word-break: keep-all` and `text-wrap: balance` can be useful defaults, but requiring the
 # declarations mistakes an implementation technique for an outcome. dom.ts records direct
 # graphemes by rendered line after fonts settle for display roles, so heading checks are live.
-# KO-CONTROL-WRAP and general KO-MIDWORD-WRAP also consume textLines when supplied, but the
-# DOM extractor must broaden that field to Korean interactive/body text before those checks
-# cover ordinary controls in browser captures; inferring lines from padded element height is unsafe.
+# The DOM records direct text lines on Korean controls and body copy as well as headings.
+# Use the original box fallback only when measured glyph clipping is unavailable.
 
 # A short interactive Korean label should remain one scan unit. Multiple lines on a label
 # this short indicate that the control or navigation item was made too narrow for its copy.
@@ -12,7 +11,7 @@
   layer: 1
   category: a11y
   severity: warn
-  when: "node.computed.isInteractive && Boolean(node.text) && /[\\u1100-\\u11ff\\u3130-\\u318f\\ua960-\\ua97f\\uac00-\\ud7af\\ud7b0-\\ud7ff]/u.test(node.text) && Array.isArray(node.textLines)"
+  when: "(node.computed.isInteractive || node.textContext === 'control') && Boolean(node.text) && /[\\u1100-\\u11ff\\u3130-\\u318f\\ua960-\\ua97f\\uac00-\\ud7af\\ud7b0-\\ud7ff]/u.test(node.text) && Array.isArray(node.textLines)"
   value: "node.textLines.length"
   assert: "value <= 1 || node.text.replace(/\\s+/g, '').length > 20"
   message: "This short Korean control label renders on {value} lines. Give the tab stop enough inline space or use a shorter accurate label so its action remains one scan unit."
@@ -24,22 +23,44 @@
   layer: 1
   category: a11y
   severity: warn
-  when: "Boolean(node.text) && /[\\u1100-\\u11ff\\u3130-\\u318f\\ua960-\\ua97f\\uac00-\\ud7af\\ud7b0-\\ud7ff]/u.test(node.text) && Array.isArray(node.textLines) && node.textLines.length > 1"
-  value: "(() => { const hangul = /[\\u1100-\\u11ff\\u3130-\\u318f\\ua960-\\ua97f\\uac00-\\ud7af\\ud7b0-\\ud7ff]/u; for (let i = 0; i < node.textLines.length - 1; i++) { const left = node.textLines[i].graphemes.map(g => g.text).join(''); const right = node.textLines[i + 1].graphemes.map(g => g.text).join(''); const a = [...left].reverse().find(ch => /[\\p{L}\\p{N}]/u.test(ch)); const b = [...right].find(ch => /[\\p{L}\\p{N}]/u.test(ch)); if (a && b && hangul.test(a) && hangul.test(b) && !/\\s$/u.test(left) && !/^\\s/u.test(right)) return a + '|' + b; } return null; })()"
+  when: "node.koreanWrap !== 'character' && Array.isArray(node.textLines) && node.textLines.length > 1 && (node.koreanClip !== undefined || /\\p{Script=Hangul}/u.test(node.text || ''))"
+  value: |
+    (() => {
+      for (let i = 1; i < node.textLines.length; i++) {
+        const line = node.textLines[i];
+        if (line.separated) continue;
+        const left = node.textLines[i - 1].graphemes.map(g => g.text).join('').normalize('NFC');
+        const right = line.graphemes.map(g => g.text).join('').normalize('NFC');
+        const a = left.match(/\p{Script=Hangul}$/u), b = right.match(/^\p{Script=Hangul}/u);
+        if (a && b) return a[0] + '|' + b[0];
+      }
+      return null;
+    })()
   assert: "value === null"
   message: "Korean text wraps inside a word at {value}. Widen or recompose the text container, or choose a word-based break strategy for this copy."
 
-# Hidden/clip overflow on an ancestor loses Korean copy. This is deliberately checked here
-# as well as the generic system clipping rule so Korean typography review reports the actual
-# language-specific failure instead of prescribing keep-all/balance.
 - id: KO-TEXT-CLIP
   layer: 1
   category: a11y
   severity: warn
-  when: "Boolean(node.text) && /[\\u1100-\\u11ff\\u3130-\\u318f\\ua960-\\ua97f\\uac00-\\ud7af\\ud7b0-\\ud7ff]/u.test(node.text)"
-  value: "(() => { let p = node.parent; while (p) { const par = ir.nodes.find(n => n.id === p); if (!par) break; if ((par.overflow === 'hidden' || par.overflow === 'clip') && (node.box.x < par.box.x - 4 || node.box.y < par.box.y - 4 || node.box.x + node.box.w > par.box.x + par.box.w + 4 || node.box.y + node.box.h > par.box.y + par.box.h + 4)) return par.path; p = par.parent; } return null; })()"
+  when: "Boolean(node.koreanClip) || (node.koreanClip === undefined && /\\p{Script=Hangul}/u.test(node.text || ''))"
+  value: |
+    (() => {
+      if (node.koreanClip) return node.koreanClip;
+      let p = node.parent;
+      while (p) {
+        const par = ir.nodes.find(n => n.id === p);
+        if (!par) break;
+        if ((par.overflow === 'hidden' || par.overflow === 'clip') &&
+            (node.box.x < par.box.x - 4 || node.box.y < par.box.y - 4 ||
+             node.box.x + node.box.w > par.box.x + par.box.w + 4 ||
+             node.box.y + node.box.h > par.box.y + par.box.h + 4)) return par.path;
+        p = par.parent;
+      }
+      return null;
+    })()
   assert: "value === null"
-  message: "Korean text is clipped by {value}. Increase the container, permit visible/reflowing overflow, or shorten the copy without losing meaning."
+  message: "Korean text is clipped by {value}. Let the box grow or reflow the text without losing the ending."
 
 # Rendered geometry decides heading orphans. Ignore whitespace and punctuation when
 # counting the final line; only headings are subject to this display-specific warning.
