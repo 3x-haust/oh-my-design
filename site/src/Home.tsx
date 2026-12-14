@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createGlobalStyle, useTheme } from "styled-components";
 
 import { fonts, Link, motionPresets, SiteFooter, usePrefs, useRoute } from "@axolotl/kit";
@@ -20,22 +20,36 @@ const shots = { ko: { before: beforeKo, after: afterKo }, en: { before: beforeEn
 
 type Pin = { n: number; x: number; y: number };
 
-function Shot({ src, alt, pins, crop, band }: { src: string; alt: string; pins: Pin[]; crop: number; band: [number, number] }) {
+function Shot({ src, alt, pins, band }: { src: string; alt: string; pins: Pin[]; band: [number, number] }) {
+  const L = useL();
+  const [zoom, setZoom] = useState(false);
+  const crop = pins[0].x;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth * crop) / 100;
-  }, [crop]);
+    if (!el || !zoom) return;
+    const resize = new ResizeObserver(() => {
+      el.scrollLeft = el.scrollWidth * crop / 100 - el.clientWidth / 2;
+    });
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [crop, zoom]);
   return (
-    <div className="shot" ref={ref} style={{ "--y0": band[0] / 100, "--b": (band[1] - band[0]) / 100 } as CSSProperties}>
-      <div className="shot-in">
-        <img src={src} alt={alt} decoding="async" loading="lazy" />
-        {pins.map((p) => (
-          <span key={p.n} className="pin" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true">
-            {p.n}
-          </span>
-        ))}
+    <div className="comparison" data-zoom={zoom}>
+      <div className="shot" ref={ref} style={{ "--y0": band[0] / 100, "--b": (band[1] - band[0]) / 100 } as CSSProperties}>
+        <div className="shot-in">
+          <img src={src} alt={alt} decoding="async" loading="lazy" />
+          {pins.map((p) => (
+            <span key={p.n} className="pin" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true">
+              {p.n}
+            </span>
+          ))}
+        </div>
       </div>
+      <button className="zoom" type="button" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
+        {zoom ? L("전체 보기", "Fit to screen") : L("화면 확대", "Enlarge screenshot")}
+      </button>
+      {zoom && <span className="swipe">{L("옆으로 밀어 볼 수 있어요.", "Swipe to see the rest.")}</span>}
     </div>
   );
 }
@@ -89,7 +103,7 @@ export function OmdHome() {
 
   useEffect(() => {
     const hash = useRoute.getState().hash;
-    if (hash.length > 1 && !history.state?.y) requestAnimationFrame(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView());
+    if (hash.length > 1 && history.state?.y == null) requestAnimationFrame(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView());
   }, []);
 
   return (
@@ -134,11 +148,11 @@ export function OmdHome() {
               {L<ReactNode>(
                 <>
                   한 줄로 맡기면 레퍼런스부터 찾고, 프로젝트의 진짜 코드로 화면을 만들어요. <br className="d" />
-                  처음 보는 AI에게 보여 준 다음, 멈추고 결과를 보여 줘요.
+                  다른 AI에게 검토를 맡긴 뒤 결과를 보여 줘요.
                 </>,
                 <>
                   Ask in one line. It finds references first and builds the screens in your project’s real code. <br className="d" />
-                  A fresh AI looks them over, then it stops and shows you.
+                  Another AI checks the work before you see it.
                 </>,
               )}
             </motion.p>
@@ -151,6 +165,7 @@ export function OmdHome() {
           </div>
           <motion.figure className="hero-fig" {...enter(2)}>
             <figcaption className="fig-cap">
+              <span>01 / ONDRA</span>
               {L("Ondra 소개 페이지를 맡겼을 때 돌려받은 것을 겹겹이 펼쳤어요.", "What came back when we handed it Ondra’s page, taken apart.")}
             </figcaption>
             <Exploded src={s.after} />
@@ -175,11 +190,10 @@ export function OmdHome() {
           </motion.div>
 
           <motion.div className="ba-before" {...rise}>
-            <Shot src={s.before} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} pins={[{ n: 1, x: 70, y: 56 }]} crop={43} band={[24, 82]} />
+            <Shot src={s.before} alt={L("맡기기 전 Ondra 소개 페이지 첫 화면", "Ondra’s page before, first screen")} pins={[{ n: 1, x: 70, y: 56 }]} band={[24, 82]} />
             <div className="ba-note">
               <p className="when">
                 {L("맡기기 전", "Before")}
-                <span className="swipe">{L(" · 옆으로 밀어 볼 수 있어요", " · swipe to see the rest")}</span>
               </p>
               <ol className="pins">
                 <li>
@@ -193,7 +207,6 @@ export function OmdHome() {
           <motion.div className="ba-after" {...rise}>
             <p className="when">
               {L("한 판 뒤", "After one try")}
-              <span className="swipe">{L(" · 옆으로 밀어 볼 수 있어요", " · swipe to see the rest")}</span>
             </p>
             <Shot
               src={s.after}
@@ -202,7 +215,6 @@ export function OmdHome() {
                 { n: 2, x: 30, y: 74 },
                 { n: 3, x: 71, y: 64 },
               ]}
-              crop={0}
               band={[42, 93]}
             />
             <ol className="pins two">
