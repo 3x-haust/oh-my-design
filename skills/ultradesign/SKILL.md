@@ -40,10 +40,12 @@ than the one before, or cycle 3 is reached. End your turn.
 
 ## A cycle
 
-This work is yours. It ships under your name and you will maintain it. If what you made is ordinary, do not polish
-it: throw it away and recompose. The target: the key screens of the request (for a redesign, every screen and flow of
-what it names: lists, creation steps, details, editors, settings, empty states), built in the project's real code
-(React, Vite and strict TypeScript for new work), that a senior designer would sign, at desktop and phone width.
+This work is yours. It ships under your name and you will maintain it. If what you made is ordinary, do not polish it:
+throw it away and recompose. The target: the key screens of the request (for a redesign, every screen and flow of what
+it names: lists, creation steps, details, editors, settings, empty states), built in the project's real code (React,
+Vite and strict TypeScript for new work), that a senior designer would sign, at desktop and phone width. An app people
+carry (iOS, Android, weather) is phone first: desktop gives the same app more room. A deck is 16:9 slides stepped
+through with keys, never a scrolling page; a poster or label is one fixed print frame.
 
 Every cycle starts again from the request and the project's real material, and solves the request anew. If
 `.omd/thin/memo.md` holds earlier cycles, read it first as knowledge of how to work, what to avoid and what survives,
@@ -51,7 +53,7 @@ never as content: nothing from the memo, the cold eye or this loop's history app
 the request asks for it. The memo is all that survives of earlier cycles, together with the assets it names, the
 chosen work in `.omd/thin/reference/` and, for a redesign, `.omd/thin/before/`. Do not try to recover anything else.
 
-Work in a designer's order. Read the project's real material: README, logo, words, data, the product itself. For a
+Read the project's real material: README, logo, words, data, the product itself. For a
 redesign, capture the before state first (`omd thin shoot <url> --before` for every screen the work touches), then use
 the product as its people do: each main task from first screen to result, desktop and phone. Write
 `.omd/thin/before/contract.md`: screens, routes, data, what every control does, the product's look (type, colour,
@@ -63,36 +65,68 @@ should recognise the after at a glance and find it easier.
 
 Gather references at image level, one job per image: a type pairing, a grid, an object treatment, a way of showing
 data. Look through real products' own sites and galleries (`omd thin refs dribbble|cosmos|siteinspire "<one job>"` shows
-the results as one image; `omd thin refs keep <image-url> --job "<the job>"` keeps one). A site whose robots.txt asks AI
-agents to stay out stays closed; `omd thin` refuses it, so take another source. In cycle 1, choose one real finished work
-and capture it (`omd thin shoot <url> --reference`). Keep it beside your own to the end; for a redesign, a
+the results as one image; `omd thin refs keep <image-url> --job "<the job>"` keeps one). `omd thin` refuses a site whose robots.txt
+closes it to AI agents; take another. In cycle 1, choose one real finished work
+and capture it (`omd thin shoot <url> --reference`): the most finely crafted of its kind a gallery holds, not the
+category's biggest product. Keep it beside your own to the end; for a redesign, a
 product that organises the same work well, whose look does not transfer.
 
-For a redesign, the product's own imagery carries over. For new work, decide your own idea and your own assets: an
-object family that code cannot draw well, recurring across the screens.
-Generated images may ship as assets (`omd imagegen --kind asset`, then cut the background with
-`omd studio asset <candidate> --out public/assets/<name>.png --cut`); logos, UI chrome and per-row data stay code.
+Preserve redesign imagery. For new work, name the moment of use, the first answer and the next decision.
+Give repeated data one home. Carry the offer into the task. Let people change one choice without re-entering others. Find a visual form specific to this subject. If swapping nouns works, recompose.
+Draw instruments from real values. Use project assets or code. When authorised, use `omd imagegen --kind photo`
+for scenes, `--kind asset` for objects, then `omd studio asset <candidate> --out public/assets/<name>.png`
+(`--cut` for objects). Logos and controls stay code.
 
-New work starts in code only after a drawn direction. Draw two or three comps of the first screen from the request's
-real words and your asset (`omd imagegen --kind page`; `--kind board` for a multi-screen product), each a different
-relationship between the content and the form, not a different palette. Set them beside the chosen work
-(`omd studio sheet --name comps <comp.png>... <theirs.png>`), choose the one a senior designer would sign, and build
-toward it. A comp never ships as an image.
+Before building out, explore both compositions from thin start, status or begin. Change scale, silhouette, light,
+type and the path to the answer. Try one with half the elements. Draw finished first screens in code or, when
+authorised, `omd imagegen --kind page` (`--viewport mobile` for phones). Never ship a screenshot.
+Prototype the decisive action in both with identical real content.
+Capture each pair with `omd thin try <local-page> --action <selector> --expect <result> --study <name> --viewport mobile`
+(or desktop). For details add `--return-action <back> --restore <selected-text-element>`.
+Compare a nondefault choice, detail and return with `omd studio sheet --name comps <images...>`.
+Reject decoration that suggests false behaviour. Choose for character and clear feedback.
+Keep repeated actions and undo in reach on phones. Verify the change in detail.
+For requested modes, design the hardest screen first. Distinguish the subject, supporting marks and controls
+at low contrast by shape, weight and space. Show the outcome and a way back. Preserve the original context
+of saved values when preferences change. Carry the winning treatment through production.
 
-Compose the key screens around the asset so it changes their structure, not their decoration. Render, and look at
-your screens beside the chosen work at desktop and mobile (`omd thin shoot <page>`,
-`omd studio sheet --name beside <yours.png> <theirs.png>`, `omd measure`). Subtract. What a template would have put
-there goes first: English or all-caps labels over headings, section numbers, a headline's second line in another colour,
-arrow glyphs on links, captions that explain or excuse the work, props tilted for effect. One stays only when this
-page's content needs it. Korean words stay whole at line ends.
+Render early with `omd thin shoot <page> --out .omd/work`. Run `omd thin review <render.png>... --viewport
+mobile|desktop|frame --comp <chosen.png>` with the matching screen first, same state and viewport. For local slides or posters,
+use `--frame <css>` on check and shoot for each active frame. Give each shot a distinct `--name`.
+Check lost (coral) and added (cyan) edges at full size before colour differences. Verify actions, artwork and
+hierarchy even when colours match. Ignore harmless decoration. Fix, recapture and compare. Keep legibility and workflow gains.
+
+Compose the key screens around the lead so it changes their structure, not their decoration. Render, and look at your
+screens beside the chosen work at desktop and mobile (`omd thin shoot <page>`, `omd studio sheet --name beside
+<yours.png> <theirs.png>`, `omd measure`). If shown work's first screen, seen small, leaves nothing remembered, give one
+thing the screen first. Subtract. What a template would have put there goes first: English or all-caps labels over
+headings, section numbers, a headline's second line in another colour, arrow glyphs on links, captions that explain or
+excuse the work, props tilted for effect, a coloured bar down one side of a row or card, a count set as a headline. One
+stays only when this page's content needs it. Test real Korean copy at 320px. Keep words whole and let text boxes grow. Finish it as a shipped product, at
+real size and enlarged: one icon family aligned to text, one spacing scale, every control's states, real empty, loading
+and error states. Then give what people use to a first-time user: spawn `oh-my-design:internal-user` with only the local address
+and two or three main tasks in a person's words (on Pi, be that person in the browser), and fix by structure where they
+hesitated, guessed or failed.
+
+On disposable local previews, test `omd thin try <page> --action "<visible control>" --expect "<new result>"`.
+Check tap size and reach before scrolling. For landings add --headline h1. Check clipping against photo crops.
+Expect usable panel content. Move passive metrics below tasks unless decisive. For saved values, target the value itself with --expect, add --expect-text "<exact new value>" and --reload.
+A selector alone checks visibility.
+Retest with --viewport narrow (320px), compact, mobile, tablet or desktop.
+For multi-screen tasks use `omd flow-probe <local-directory>` with `.omd/probes/flow.json` (probe-flow-v1).
+Carry distinct samples through confirmation. Test touch, Tab with focused expectations, visible errors and retry
+without losing input. Never test destructive or live actions.
 
 When the screens are done:
 
-1. Run `omd thin check <page|url>` for what nobody intends: broken layout, text off the edge, dead controls. Fix those.
-   It also names the template tells it can measure (a label above a heading, a line explaining one, arrow glyphs on
-   links); take each out unless this page's content needs it.
-2. Capture every key screen, at its final state, with `omd thin shoot <page|url>`; it writes desktop and phone
-   captures into this cycle's `result/`. Remove captures there that are not the final result.
+1. Run `omd thin check <page|url>`. Fix blank screens, missing assets, broken layout, clipped text and dead controls.
+   On local pages, reproduce headline clipping and overlapping controls at flagged widths. Retest after repair.
+   Remove unneeded heading labels, explanatory lines and link arrows.
+2. Capture each final screen with `omd thin shoot <page|url>`. Keep only final captures in `result/`.
+   Review up to 16 together (`omd thin review <screens.png>... --viewport mobile`,
+   then desktop, or frame for slides and print, without --comp). Open the overview. Check flagged pairs for duplicate information, preserving
+   shared navigation and consistent layouts for the same task. If distinct tasks look interchangeable or the phone merely
+   stacks desktop panels, recompose and recapture affected screens before review.
 3. `omd thin packet`, then ask the cold eye. On Pi: `omd thin eye --run`. On Claude Code or Codex: spawn the
    `oh-my-design:internal-cold-eye` agent (the session's model; never name one) with only the packet folder path, and save its
    answer verbatim with `omd thin eye --record "<answer>"`. Do not explain the work to it.
@@ -104,8 +138,7 @@ When the screens are done:
 ## Rules
 
 - The human decides only whether to go on. Every design choice is yours; never ask which idea, asset or layout.
-- Tools are offered, never required. Use what the work needs, in the order it needs. The comps of new work are a step
-  of the cycle, not an offered tool.
+- New work starts with drawn comps.
 - Fonts and images only under free, unrestricted licences: OFL-1.1 fonts with their licence, images the project's
   own, generated for it, drawn in code or CC0.
 - Never open `.omd/thin/archive/`. A new cycle carries the memo, the surviving assets, the chosen reference in

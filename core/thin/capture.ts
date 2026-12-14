@@ -4,6 +4,7 @@ import type { Browser, Page } from 'playwright';
 import { resolveRenderTarget } from '../render/serve.ts';
 import type { ProjectWriteAdapter } from '../runtime/project-write.ts';
 import { assertRobotsAllow } from './robots.ts';
+import { watchLoad, loadPreview, checkPaint, localPreview } from '../render/page-health.ts';
 import { put, ThinError } from './state.ts';
 
 /**
@@ -41,6 +42,10 @@ async function settle(page: Page, url: string): Promise<void> {
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 }).catch(() => null);
   if (response === null && page.url() === 'about:blank') throw new ThinError(`could not open ${url}`);
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
+  await revealPage(page);
+}
+
+async function revealPage(page: Page) {
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   const step = page.viewportSize()?.height ?? 900;
   for (let y = 0; y < Math.min(height, MAX_CAPTURE_HEIGHT); y += step) {
@@ -51,23 +56,38 @@ async function settle(page: Page, url: string): Promise<void> {
   await page.waitForTimeout(500);
 }
 
+async function settlePreview(page: Page, url: string, label: string) {
+  if (!localPreview(new URL(url))) return settle(page, url);
+  const monitor = watchLoad(page);
+  try {
+    const load = await loadPreview(page, url);
+    if (load) throw new ThinError(`[${load.id}] ${label}: ${load.message}`);
+    await revealPage(page);
+    const blank = await checkPaint(page);
+    const issues = await monitor.issues();
+    if (blank) issues.unshift(blank);
+    if (issues.length) throw new ThinError(issues.map(issue => `[${issue.id}] ${label}: ${issue.message}`).join('\n'));
+  } finally { monitor.dispose(); }
+}
+
 /** Desktop and phone captures of one page, full length, as `<name>-desktop.png` and `<name>-mobile.png`. */
 export async function shoot(target: string, writer: ProjectWriteAdapter, outDir: string, name: string): Promise<string[]> {
   const resolved = await resolveRenderTarget(target);
   try {
     await assertRobotsAllow(resolved.url);
     return await withBrowser(async open => {
-      const files: string[] = [];
+      const shots = new Map<string, Buffer>();
       for (const [label, viewport] of Object.entries(VIEWPORTS)) {
         const page = await open(viewport, label === 'mobile');
-        await settle(page, resolved.url);
+        await settlePreview(page, resolved.url, label);
         const height = Math.min(await page.evaluate(() => document.documentElement.scrollHeight), MAX_CAPTURE_HEIGHT);
         const file = `${outDir}/${name}-${label}.png`;
-        put(writer, file, await page.screenshot({ fullPage: true, ...(height >= MAX_CAPTURE_HEIGHT
+        shots.set(file, await page.screenshot({ fullPage: true, ...(height >= MAX_CAPTURE_HEIGHT
           ? { clip: { x: 0, y: 0, width: viewport.width, height: MAX_CAPTURE_HEIGHT } } : {}) }));
-        files.push(file);
       }
-      return files;
+      // A failed phone render must not leave a new desktop shot paired with a stale phone shot.
+      for (const [file, bytes] of shots) put(writer, file, bytes);
+      return [...shots.keys()];
     });
   } finally { await resolved.close(); }
 }

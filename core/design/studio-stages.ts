@@ -256,7 +256,7 @@ export function readSkips(root: string): Readonly<Record<string, StudioSkip>> {
 /** Why one set has not been picked by comparison and shipped through the publisher, or null when it has. */
 function setIssue(root: string, set: AssetSet, shipped: boolean): string | null {
   const candidates = [...new Set(set.rounds.flatMap(round => [round.a, round.b]))];
-  const notAssets = candidates.filter(path => { const kind = ideaKind(root, path); return kind !== 'asset' && kind !== 'graphic'; });
+  const notAssets = candidates.filter(path => { const kind = ideaKind(root, path); return kind !== 'asset' && kind !== 'graphic' && kind !== 'photo'; });
   if (notAssets.length > 0) return `set ${set.name}: ${notAssets.join(', ')} ${notAssets.length === 1 ? 'is' : 'are'} not an asset candidate made with omd imagegen --kind asset`;
   if (candidates.length < STUDIO_ASSET_CANDIDATES) return `set ${set.name} compares ${candidates.length} candidates; generate at least ${STUDIO_ASSET_CANDIDATES} and compare them in pairs`;
   const sheet = readSheet(root, set.sheet);

@@ -154,17 +154,20 @@ async function cmdRecord(opts: Opts): Promise<never> {
   process.exit(0);
 }
 
-async function cmdProbe(opts: Opts): Promise<never> {
+async function cmdProbe(opts: Opts, flow = false): Promise<never> {
+  const command = flow ? 'omd flow-probe' : 'omd probe';
   const target = opts._[0];
-  if (!target) throw new Error('usage: omd probe <page> [--plan path] [--viewport WxH] [--json] [--out path]');
+  if (!target) throw new Error(`usage: ${command} ${flow ? '<directory|local-url>' : '<page>'} [--plan path] [--viewport WxH] [--json] [--out path]`);
   const { readProbePlan, runProbe, writeProbeResult } = await import('../../core/probe/index.ts');
   const { parseViewport } = await import('../../core/render/index.ts');
-  const planPath = resolve(opts.plan ?? join(process.cwd(), '.omd', 'probes', 'primary.json'));
+  const planPath = resolve(opts.plan ?? join(process.cwd(), '.omd', 'probes', flow ? 'flow.json' : 'primary.json'));
   if (!existsSync(planPath)) throw new Error(`probe plan not found: ${planPath}`);
-  const result = await runProbe(target, readProbePlan(planPath), parseViewport(opts.viewport));
+  const viewport = parseViewport(opts.viewport);
+  const result = flow
+    ? await (await import('../../core/probe/flow.ts')).runProbeFlow(target, JSON.parse(readFileSync(planPath, 'utf8')), viewport)
+    : await runProbe(target, readProbePlan(planPath), viewport);
   const safe = result.name.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') || 'probe';
-  const out = resolve(opts.out ?? join(process.cwd(), '.omd', '.cache', 'probes', `${safe}.json`));
-  const command = 'omd probe';
+  const out = resolve(opts.out ?? join(process.cwd(), '.omd', '.cache', 'probes', `${flow ? 'flow-' : ''}${safe}.json`));
   const fromProject = relative(process.cwd(), out);
   if (fromProject === '' || (!fromProject.startsWith('..') && !fromProject.startsWith('/'))) {
     writeProbeResult(process.cwd(), fromProject, result, projectWriterFromActivation(opts, command));
@@ -177,7 +180,7 @@ async function cmdProbe(opts: Opts): Promise<never> {
       kind: 'probe-cache',
     });
   }
-  if (opts.json) process.stdout.write(JSON.stringify(result));
+  if (opts.json) await new Promise<void>(done => { process.stdout.write(JSON.stringify(result), () => done()); });
   else {
     for (const warning of result.warnings) console.log(`[${warning.severity}] ${warning.id}: ${warning.message}`);
     console.log(out);
@@ -553,7 +556,7 @@ export async function runInspection(args: string[]): Promise<never> {
   if (command === 'render') return cmdRender(parseArgs(args.slice(1)));
   if (command === 'record') return cmdRecord(parseArgs(args.slice(1)));
   if (command === 'check') return cmdCheck(parseArgs(args.slice(1)));
-  if (command === 'probe') return cmdProbe(parseArgs(args.slice(1)));
+  if (command === 'probe' || command === 'flow-probe') return cmdProbe(parseArgs(args.slice(1)), command === 'flow-probe');
   if (command === 'slop') {
     if (sub !== 'scan' && sub !== 'score') return unknown(command, sub);
     return cmdSlop(sub, parseArgs(args.slice(2)));

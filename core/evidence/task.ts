@@ -334,8 +334,8 @@ function expectationMatches(expected: NonNullable<ProbePlan['steps'][number]['ex
   if (observed.type !== expected.type || !observed.ok) return false;
   if (expected.type === 'url') return observed.value === expected.value;
   if (observed.selector !== expected.selector) return false;
-  if (expected.type === 'visible' || expected.type === 'hidden') return true;
-  if (expected.type === 'text') return observed.value === expected.value;
+  if (expected.type === 'visible' || expected.type === 'hidden' || expected.type === 'focused') return true;
+  if (expected.type === 'text' || expected.type === 'exact-text') return observed.value === expected.value;
   if (expected.type !== 'attribute') return false;
   return observed.name === expected.name && observed.value === expected.value;
 }
@@ -343,15 +343,19 @@ function localProductionTarget(target: string, route: string): void {
   let url: URL; try { url = new URL(target); } catch { throw new Error('probe target must be a localhost HTTP URL'); }
   if (!['http:', 'https:'].includes(url.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || url.username || url.password || url.pathname !== route || url.search || url.hash) throw new Error('probe result does not bind an exact localhost production route');
 }
+function activates(step: ProbePlan['steps'][number], locator: string): boolean {
+  return step.selector === locator && (step.action === 'click' ||
+    (step.action === 'press' && step.key !== 'Tab' && step.key !== 'Shift+Tab'));
+}
 function activationIndex(plan: ProbePlan, locator: string): number {
-  return plan.steps.findIndex(step => (step.action === 'click' || step.action === 'press') && step.selector === locator);
+  return plan.steps.findIndex(step => activates(step, locator));
 }
 function activationStep(plan: ProbePlan, result: ProbeResult, locator: string): { index: number; expectations: NonNullable<ProbePlan['steps'][number]['expect']> } {
   const index = activationIndex(plan, locator);
   if (index < 0) throw new Error('probe activation must use the production locator');
   const expectations = plan.steps[index]!.expect ?? [];
   const observed = result.steps[index]!;
-  if (!expectations.some((expectation, expectationIndex) => expectationMatches(expectation, observed.expectations[expectationIndex]!))) {
+  if (!expectations.some((expectation, expectationIndex) => expectation.type !== 'focused' && expectationMatches(expectation, observed.expectations[expectationIndex]!))) {
     throw new Error('probe activation requires a successful observable');
   }
   return { index, expectations };
@@ -362,7 +366,7 @@ function verifyProbe(root: string, evidence: Probe, task: Task): ProbeResult {
   const plan = validateProbePlan(JSON.parse(planBytes.toString('utf8'))); const result = JSON.parse(resultBytes.toString('utf8')) as ProbeResult;
   localProductionTarget(result.target, task.production.route);
   const viewport = VIEWPORTS[evidence.viewport];
-  if (result.name !== plan.name || result.viewport?.width !== viewport.width || result.viewport?.height !== viewport.height || !Array.isArray(result.steps) || result.steps.length !== plan.steps.length || !Array.isArray(result.warnings) || result.warnings.some(warning => warning.id === 'PROBE-DEAD-CONTROL')) throw new Error(`probe result does not bind a successful local task route: ${task.id}`);
+  if (result.name !== plan.name || result.viewport?.width !== viewport.width || result.viewport?.height !== viewport.height || !Array.isArray(result.steps) || result.steps.length !== plan.steps.length || !Array.isArray(result.warnings) || result.warnings.length > 0 || (plan.pointer !== undefined && result.pointer !== plan.pointer)) throw new Error(`probe result does not bind a successful local task route: ${task.id}`);
   for (const [index, step] of plan.steps.entries()) {
     const actual = result.steps[index]!; const expected = step.expect ?? [];
     if (actual.action !== step.action || actual.selector !== step.selector || actual.key !== step.key || !actual.ok || actual.expectations.length !== expected.length) throw new Error(`probe result does not match plan: ${task.id}`);
@@ -375,13 +379,13 @@ function verifyInvalidSubmit(root: string, evidence: Probe, task: Task): ProbeRe
   const result = verifyProbe(root, evidence, task); const plan = validateProbePlan(JSON.parse(stableProjectFile(root, evidence.planPath, `probe plan for ${task.id}`).toString('utf8')));
   for (const [fillIndex, fill] of plan.steps.entries()) {
     if (fill.action !== 'fill') continue;
-    const activation = plan.steps.findIndex((step, index) => index > fillIndex && (step.action === 'click' || step.action === 'press') && step.selector === task.production.locator);
+    const activation = plan.steps.findIndex((step, index) => index > fillIndex && activates(step, task.production.locator));
     if (activation < 0) continue;
     const observed = result.steps[activation]!;
     const expectations = plan.steps[activation]!.expect ?? [];
     // The probe proves only that quoted feedback was rendered. Its meaning is a
     // contextual review judgment, not a property of English error keywords.
-    const feedback = expectations.some((expectation, index) => expectation.type === 'text'
+    const feedback = expectations.some((expectation, index) => (expectation.type === 'text' || expectation.type === 'exact-text')
       && expectation.value.trim() !== '' && expectationMatches(expectation, observed.expectations[index]!)
       && (task.invalidSubmitFeedback === undefined || normalizeQuoteWhitespace(expectation.value).includes(normalizeQuoteWhitespace(task.invalidSubmitFeedback.quote))));
     const preserved = expectations.some((expectation, index) => expectation.type === 'attribute' && expectation.selector === fill.selector && expectation.name === 'value' && expectation.value === fill.value && expectationMatches(expectation, observed.expectations[index]!));
@@ -428,8 +432,8 @@ function verifyTransient(root: string, task: Task, results: Map<string, ProbeRes
     const probe = task.probes.find(item => item.role === artifact.probeRole && item.viewport === artifact.viewport)!;
     const plan = validateProbePlan(JSON.parse(stableProjectFile(root, probe.planPath, `probe plan for ${task.id}`).toString('utf8')));
     const step = plan.steps[artifact.stepIndex]; const observed = result.steps[artifact.stepIndex];
-    if (!step || !observed || (step.action !== 'click' && step.action !== 'press') || step.selector !== task.production.locator) throw new Error(`transient state must be a successful production activation observable: ${task.id}`);
-    const matchesState = (step.expect ?? []).some((expectation, index) => expectation.type !== 'url' && expectation.selector === artifact.stateSelector && expectationMatches(expectation, observed.expectations[index]!));
+    if (!step || !observed || !activates(step, task.production.locator)) throw new Error(`transient state must be a successful production activation observable: ${task.id}`);
+    const matchesState = (step.expect ?? []).some((expectation, index) => expectation.type !== 'url' && expectation.type !== 'focused' && expectation.selector === artifact.stateSelector && expectationMatches(expectation, observed.expectations[index]!));
     if (!matchesState) throw new Error(`transient state must be a successful production activation observable: ${task.id}`);
     if (!hasMeaningfulVisibleVariation(verifyPng(bytes, viewport, `transient evidence for ${task.id}`))) throw new Error(`transient evidence must contain meaningful coherent visible PNG pixels: ${task.id}`);
   }

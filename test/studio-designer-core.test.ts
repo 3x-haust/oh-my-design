@@ -237,3 +237,11 @@ test('the material stage ships as source the project owns and is never overwritt
   assert.throws(() => installMaterialRig(root, plainWriter(root), '../outside'), /names a folder inside the project/);
   assert.deepEqual(readdirSync(join(root, 'src')), ['stage']);
 });
+
+test('studio page checks reject a blank viewport and a missing image without counting a fallback', async t => {
+  const root = project(t);
+  const page = join(root, 'blank.html');
+  writeFileSync(page, html('<main><img src="unavailable.png" alt="Arrival"></main>', '@media(max-width:400px){main{display:none}}'));
+  const defects = (await observePageFindings(page)).filter(item => item.tier === 'defect');
+  assert.deepEqual(defects.map(f => [f.viewport, f.id]), [['desktop', 'missing-asset'], ['mobile', 'blank-page']]);
+});

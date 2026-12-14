@@ -16,13 +16,14 @@ export async function runBrief(args: readonly string[]): Promise<never> {
   process.exit(0);
 }
 
-/** `omd imagegen [--kind graphic|page|board|asset] --name <name> --prompt <...> [--reference <image>]... [--json]`: one generated image, kept with its prompt. */
+/** `omd imagegen [--kind graphic|page|board|asset|photo] --name <name> --prompt <...> [--reference <image>]... [--json]`: one generated image, kept with its prompt. */
 export async function runImagegen(args: readonly string[]): Promise<never> {
   const opts = parseArgs(args.slice(1));
   const usage = 'usage: omd imagegen --name <section> --prompt "<claim, protagonist object, material, light, framing>" [--reference <kept image path>]... [--json]\n'
-    + '       omd imagegen --kind page --name <section> --prompt "<exact copy, layout, type, graphic or proof and its place, palette>" [--viewport mobile] [--json]\n'
+    + '       omd imagegen --kind page --name <section> --prompt "<exact copy, idea and lead, what sits where, visual direction in materials>" [--viewport mobile] [--json]\n'
     + '       omd imagegen --kind board --name concept-<a> --prompt "<the product, its key screens with real content, palette, type, asset style>" [--reference .omd/studio/board.png] [--viewport mobile] [--json]\n'
-    + '       omd imagegen --kind asset --name <set> --prompt "<the items, their one shared style, plain background>" [--reference <chosen concept board>] [--json]';
+    + '       omd imagegen --kind asset --name <set> --prompt "<the items, their one shared style, plain background>" [--reference <chosen concept board>] [--json]\n'
+    + '       omd imagegen --kind photo --name <scene> --prompt "<who or what, where, the moment, the light, the framing>" [--viewport mobile] [--json]';
   if (opts.help) {
     console.log(`${usage}\n  Generates one image with the Codex CLI's image tool into .omd/ideas with its prompt. Page ideas and concept boards are drafts `
       + 'that never ship as a page image. A chosen asset or graphic candidate ships only through omd studio asset, which cuts it out and records its provenance.');
@@ -39,6 +40,7 @@ export async function runImagegen(args: readonly string[]): Promise<never> {
   if (opts.json) process.stdout.write(`${JSON.stringify(result)}\n`);
   else console.log(result.kind === 'page' ? `page idea: ${result.path} (a draft; build the section in HTML on the design system)`
     : result.kind === 'board' ? `concept board: ${result.path} (a draft; set the boards side by side with omd studio sheet and choose one in .omd/studio/direction.json)`
+      : result.kind === 'photo' ? `photograph: ${result.path} (ship the chosen one with omd studio asset <it> --out public/assets/<name>.png)`
       : result.kind === 'asset' ? `asset candidate: ${result.path} (set the candidates side by side with omd studio sheet, pick in .omd/studio/assets.json, ship with omd studio asset)`
         : `idea image: ${result.path} (build it in code, or ship the chosen one with omd studio asset)`);
   process.exit(0);

@@ -63,3 +63,42 @@ test('rendered IR records direct-text graphemes by line for Korean display roles
     rmSync(temporary, { recursive: true, force: true });
   }
 });
+
+test('DOM and first-render review catch clipped Korean lines and wrapped button text without flagging intentional breaks', async t => {
+  if (!existsSync(chromium.executablePath())) return t.skip('Chromium unavailable');
+  const root = mkdtempSync(join(tmpdir(), 'omd-ko-clip-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const path = join(root, 'index.html');
+  writeFileSync(path, `<!doctype html><html lang="ko"><meta charset="utf-8">
+    <style>
+      body {font:20px/30px sans-serif}
+      p,section,button {width:100px;margin:0}
+      .address,.scroll,.summary {white-space:nowrap;overflow:hidden}
+      .notice,section {height:30px;overflow:clip}
+      .scroll {overflow-x:auto}
+      .summary {text-overflow:ellipsis}
+      button {font:inherit;word-break:keep-all;width:64px;padding:0}
+    </style>
+    <h1>우리 동네<br>도서관</h1>
+    <p class="address">한빛마을로 삼백이십번길</p>
+    <p class="notice">도착 전에<br>알려드려요</p>
+    <section><span>반납 기한<br>내일 오후</span></section>
+    <p class="scroll">가로로 넘기는 내용입니다</p>
+    <p class="summary">말줄임이 적용된 목록 미리보기</p>
+    <button><span>예약 확인</span></button>`);
+  const raw = await extractIr(path, { viewport: { width: 320, height: 568 } });
+  const at = (name: string) => raw.nodes.find(n => n.name === name);
+  assert.equal(at('p.address')?.koreanClip, 'body/p.address');
+  assert.equal(at('p.notice')?.koreanClip, 'body/p.notice');
+  assert.equal(at('span')?.koreanClip, 'body/section');
+  assert.equal(at('p.scroll')?.koreanClip, null);
+  assert.equal(at('p.summary')?.koreanClip, null);
+  writeFileSync(join(root, 'sample.json'), JSON.stringify(raw));
+  const { firstRenderTemplateTells } = await import('../core/design/first-render-template-tells.ts');
+  const measurement = { captures: [{ ir: { path: 'sample.json' }, viewId: 'phone' }] };
+  const tells = firstRenderTemplateTells(root, measurement as Parameters<typeof firstRenderTemplateTells>[1]);
+  assert.deepEqual(tells.filter(x => x.rule === 'KO-TEXT-CLIP').map(x => x.path).sort(),
+    ['body/p.address', 'body/p.notice', 'body/section/span']);
+  assert.ok(tells.some(x => x.rule === 'KO-CONTROL-WRAP' && x.path === 'body/button/span'));
+  assert.ok(!tells.some(x => x.rule === 'KO-MIDWORD-WRAP' && x.path === 'body/h1'));
+});

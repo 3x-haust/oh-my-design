@@ -94,3 +94,24 @@ test('a state carry must move a value strictly forward and reference real screen
   dupe.screens[1] = { ...(dupe.screens[1] as Record<string, unknown>), screenId: 'login' } as never;
   assert.throws(() => validateProbeFlow(dupe), /duplicate screenId: login/);
 });
+
+test('flow pointer modes and focus expectations are closed and never widen the action vocabulary', () => {
+  for (const pointer of ['touch', 'mouse']) assert.equal(validateProbeFlow(flow({ pointer })).pointer, pointer);
+  assert.throws(() => validateProbeFlow(flow({ pointer: 'pen' })), /pointer/);
+  const navigation = (expectation: object) => flow({ screens: [
+    screen({ steps: [{ action: 'press', key: 'Tab', expect: [expectation] }] }), flow().screens[1], flow().screens[2],
+  ] });
+  assert.doesNotThrow(() => validateProbeFlow(navigation({ type: 'focused', selector: '#first' })));
+  assert.throws(() => validateProbeFlow(navigation({ type: 'focused' })), /requires selector/);
+  assert.throws(() => validateProbeFlow(navigation({ type: 'focused', selector: 'button', value: 'yes' })), /fields/);
+});
+
+test('exact text expectations require a non-empty value and a closed selector shape', () => {
+  const plan = (properties: object) => flow({ screens: [
+    screen({ arrival: [{ type: 'exact-text', selector: '.seat', ...properties }] }), flow().screens[1], flow().screens[2],
+  ] });
+  assert.doesNotThrow(() => validateProbeFlow(plan({ value: 'B3' })));
+  for (const invalid of [{}, { value: '   ' }, { value: 'B3', name: 'title' }, { value: 'B3', selector: '' }]) {
+    assert.throws(() => validateProbeFlow(plan(invalid)));
+  }
+});

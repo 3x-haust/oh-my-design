@@ -93,6 +93,7 @@ test('omd thin: start, packet, close, go and begin archive the cycle and carry o
   const closed = omd(root, 'close', '--keep', 'public/assets/kiln.png', '--open', 'npm run dev', '--json');
   assert.equal(closed.status, 0, closed.stderr);
   const status = closed.json() as { state: ThinState; eye: { verdict: string }; nextCycleWouldArchive: string[] };
+  assert.equal('studies' in status, false);
   assert.deepEqual([status.state.phase, status.state.reason, status.eye.verdict], ['stopped', 'one-cycle', 'tell']);
   assert.deepEqual(status.nextCycleWouldArchive, ['README.md', 'src/main.tsx', 'src/sections/hero.tsx']);
   assert.notEqual(omd(root, 'begin').status, 0, 'a stopped loop does not begin until the human goes on');
@@ -102,6 +103,7 @@ test('omd thin: start, packet, close, go and begin archive the cycle and carry o
   const begun = omd(root, 'begin', '--json');
   assert.equal(begun.status, 0, begun.stderr);
   assert.equal((begun.json().state as ThinState).cycle, 2);
+  assert.deepEqual(begun.json().studies, omd(root, 'status', '--json').json().studies);
   assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), '# Kiln\n');
   assert.equal(existsSync(join(root, 'src')), false);
   assert.ok(existsSync(join(root, 'public/assets/kiln.png')));
@@ -321,4 +323,348 @@ test('the user sees one skill; the loop internals are folded in or named interna
   for (const doc of ['README.md', 'README.ko.md']) {
     assert.doesNotMatch(readFileSync(join(root, doc), 'utf8'), /omd-thin|thin-make|cold-eye|omd thin/, doc);
   }
+});
+
+test('thin review aligns a tall phone capture with a double-resolution comp and locates a missing action', t => {
+  const root = project(t);
+  write(root, 'target.png', png(780, 1688));
+  write(root, 'page-mobile.png', png(390, 2000));
+  const run = () => omd(root, 'review', 'page-mobile.png', '--viewport', 'mobile', '--comp', 'target.png', '--json');
+  const first = run();
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(first.json().differences, []);
+  assert.deepEqual(first.json().notes, []);
+  const page = PNG.sync.read(readFileSync(join(root, 'page-mobile.png')));
+  for (let y = 700; y < 760; y++) for (let x = 150; x < 240; x++) {
+    const at = (y * 390 + x) * 4;
+    page.data.fill(0, at, at + 3);
+  }
+  write(root, 'page-mobile.png', PNG.sync.write(page));
+  const result = run().json() as { match: string; differences: { region: string }[] };
+  assert.deepEqual(result.differences.map(area => area.region), ['bottom-centre']);
+  const sheet = PNG.sync.read(readFileSync(join(root, result.match)));
+  assert.equal(sheet.height, 844 + 24);
+  assert.equal(sheet.width, 390 * 3 + 48);
+  assert.ok(!existsSync(join(root, '.omd/thin/cycles')));
+});
+
+test('thin review keeps a whole print frame and shows scenes side by side without a comp', t => {
+  const root = project(t);
+  write(root, 'poster.png', png(300, 600));
+  write(root, 'back.png', png(300, 600));
+  const result = omd(root, 'review', 'poster.png', 'back.png', '--viewport', 'frame', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const sheet = PNG.sync.read(readFileSync(join(root, String(result.json().overview))));
+  assert.equal(sheet.width, 430 * 2 + 36);
+  assert.equal(sheet.height, 860 + 24);
+  assert.equal(result.json().match, null);
+});
+
+test('thin review refuses invalid or archived input before publishing a misleading comparison', t => {
+  const root = project(t);
+  write(root, 'ok.png', png(10, 10));
+  write(root, '.omd/thin/archive/old.png', png(10, 10));
+  write(root, 'bad.png', 'broken');
+  for (const path of ['bad.png', '../outside.png', '.omd/thin/archive/old.png']) {
+    assert.notEqual(omd(root, 'review', 'ok.png', '--viewport', 'frame', '--comp', path).status, 0);
+  }
+  assert.ok(!existsSync(join(root, '.omd/thin/review')));
+});
+
+test('review points to repeated layouts across themes, ignoring common chrome and unrelated content', t => {
+  const root = project(t);
+  for (const name of ['tasks', 'tasks-dark', 'map', 'slide-a', 'slide-b']) {
+    const image = new PNG({ width: 390, height: 844 });
+    for (let y = 0; y < 844; y++) for (let x = 0; x < 390; x++) {
+      const ink = name.startsWith('slide-') ? y > 300 && y < 520 : y < 80 || y > 770 ? x % 30 < 10 : name === 'map' ? x > 220 && x % 17 < 6 : x < 180 && y % 30 < 6;
+      const i = (y * 390 + x) * 4;
+      image.data.fill(ink === (name === 'tasks-dark') ? 250 : 10, i, i + 3);
+      image.data[i + 3] = 255;
+    }
+    write(root, name + '.png', PNG.sync.write(image));
+  }
+  const result = omd(root, 'review', 'tasks.png', 'tasks-dark.png', 'map.png', 'slide-a.png', 'slide-b.png', '--viewport', 'mobile', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.json().repeated, [['tasks.png', 'tasks-dark.png']]);
+  assert.match(String(result.json().notes), /Skipped layout matching for 2 captures/);
+});
+
+test('review flags aligned phone panels across themes, ignoring lists, chrome and different stacks', t => {
+  const root = project(t);
+  for (const name of ['shop', 'release', 'ledger', 'other']) {
+    const image = new PNG({ width: 390, height: 844 });
+    const gaps = name === 'other' ? [220, 390, 505] : [180, 320, 460];
+    for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+      const divider = gaps.some(start => y >= start && y < start + (name === 'ledger' ? 1 : 16));
+      const ink = y < 72 || y > 786 || divider || (name === 'shop' ? x < 58 && x % 7 < 4 : x > 310 && y % 15 < 4);
+      const i = (y * image.width + x) * 4;
+      image.data.fill(ink === (name === 'release') ? 230 : 25, i, i + 3);
+      image.data[i + 3] = 255;
+    }
+    write(root, name + '.png', PNG.sync.write(image));
+  }
+  const result = omd(root, 'review', 'shop.png', 'release.png', 'ledger.png', 'other.png', '--viewport', 'mobile', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const notes = result.json().notes as string[];
+  assert.equal(notes.length, 1);
+  assert.match(notes[0]!, /shop.png and release.png near y=188, 328, 468px/);
+});
+
+test('thin frame checks scaled text, SVG and labelled images, ignoring decoration and the viewer', t => {
+  const root = project(t);
+  const page = (clipped: boolean) => `<!doctype html><meta charset="utf-8">
+    <style>body{margin:0}.art{position:relative;transform-origin:0 0;transform:scale(.75);
+      width:960px;height:540px;overflow:hidden;font:30px sans-serif}
+      .bleed,img{position:absolute;right:-40px;top:80px;width:80px;height:60px}
+    </style>
+    <section class="art" style="opacity:0;position:absolute">Inactive</section>
+    <section class="art">
+      <div style="font:900 92px/.84 Arial">BOOKS</div>
+      <div class="bleed" aria-hidden="true">Bleed</div><img alt="">
+      <img alt="Map" style="right:${clipped ? -40 : 10}px">
+      <div style="white-space:nowrap;width:${clipped ? 42 : 600}px;overflow:hidden">장소 안내</div>
+      <svg width="400" height="140">
+        <circle cx="420" cy="20" r="70"/>
+        <text x="0" y="72" font-size="96" font-family="Arial">Title</text>
+        <text x="20" y="${clipped ? 157 : 120}">Opening</text>
+      </svg>
+      <footer style="position:absolute;bottom:${clipped ? -20 : 10}px">Saturday</footer>
+    </section><button>Viewer</button>`;
+  write(root, 'broken.html', page(true));
+  write(root, 'safe.html', page(false));
+  const run = omd(root, 'check', 'broken.html', 'safe.html', '--frame', '.art', '--json');
+  assert.equal(run.status, 0, run.stderr);
+  const { defects, tells } = run.json();
+  assert.deepEqual(defects, []);
+  assert.ok(Array.isArray(tells) && tells.length === 4 && tells.every(line => line.startsWith('broken.html:')), run.stdout);
+  assert.match(run.stdout, /frame-text-clip.*장소 안내.*div right/);
+  assert.match(run.stdout, /Opening.+svg bottom/);
+  assert.match(run.stdout, /Saturday.+frame bottom/);
+  assert.match(run.stdout, /frame-image-clip.*Map.+frame right 30px/);
+});
+
+test('thin frame captures only the active hash slide and refuses ambiguous, absent or cropped frames', t => {
+  const root = project(t);
+  write(root, 'deck.html', `<!doctype html><style>body{margin:0;background:black}
+    section{display:none;width:640px;height:360px;background:red;transform:scale(.5);transform-origin:0 0}
+    @keyframes enter{from{transform:translateX(175px) scale(.5)}to{transform:scale(.5)}}
+    :target{display:block;animation:enter 10s both}#two{background:lime}main{height:40px;overflow:hidden}
+    </style><section id="one"></section><section id="two"></section>
+    <main><div style="height:150px">Hidden bottom</div></main><aside>Viewer</aside>`);
+  const shootFrame = (selector: string, name: string) =>
+    omd(root, 'shoot', 'deck.html#two', '--out', 'out', '--name', name, '--frame', selector, '--json');
+  const rendered = shootFrame('section', 'second');
+  assert.equal(rendered.status, 0, rendered.stderr);
+  assert.deepEqual(rendered.json().files, ['out/second-frame.png']);
+  const frame = PNG.sync.read(readFileSync(join(root, 'out/second-frame.png')));
+  assert.deepEqual([frame.width, frame.height], [320, 180]);
+  assert.deepEqual([...frame.data.slice(-4)], [0, 255, 0, 255]);
+  const cropped = omd(root, 'check', 'deck.html#two', '--frame', 'main div', '--json');
+  assert.equal(cropped.status, 0, cropped.stderr);
+  assert.match(cropped.stdout, /frame-viewer-clip.+bottom 110px/);
+  for (const selector of ['main,aside', 'div', '#one']) {
+    const rejected = shootFrame(selector, 'bad');
+    assert.notEqual(rejected.status, 0, selector);
+    assert.match(rejected.stderr, /frame/i);
+    assert.equal(existsSync(join(root, 'out/bad-frame.png')), false);
+  }
+  assert.notEqual(omd(root, 'check', 'https://example.org/', '--frame', 'section').status, 0);
+});
+
+test('thin frame preserves a tall poster through capture, packet and review including the last pixel', t => {
+  const root = project(t);
+  write(root, 'poster.html', `<!doctype html><style>body{margin:0;overflow:hidden}
+    article{width:901px;height:1603px;background:black;box-shadow:inset -1px -1px white}
+    </style><article></article>`);
+  assert.equal(omd(root, 'start', '--kind', 'marketing', '--request', 'a poster').status, 0);
+  const shot = omd(root, 'shoot', 'poster.html', '--frame', 'article', '--json');
+  assert.equal(shot.status, 0, shot.stderr);
+  const packet = omd(root, 'packet', '--json');
+  assert.equal(packet.status, 0, packet.stderr);
+  const dir = '.omd/thin/cycles/1/packet/result';
+  assert.deepEqual(readdirSync(join(root, dir)), ['01.png']);
+  const image = PNG.sync.read(readFileSync(join(root, dir, '01.png')));
+  assert.deepEqual([image.width, image.height], [901, 1603]);
+  assert.equal(image.data.at(-4), 255);
+  const review = omd(root, 'review', dir + '/01.png', '--viewport', 'frame', '--json');
+  assert.equal(review.status, 0, review.stderr);
+  const overview = PNG.sync.read(readFileSync(join(root, String(review.json().overview))));
+  assert.deepEqual([overview.width, overview.height], [483 + 24, 860 + 24]);
+  const pixel = (x: number, y: number) => overview.data[((12 + y) * overview.width + 12 + x) * 4]!;
+  assert.ok(pixel(482, 20) > 0 && pixel(20, 859) > 0 && pixel(20, 20) === 0);
+});
+
+test('thin review separates a lost label from a much larger decorative addition in source coordinates', t => {
+  const root = project(t);
+  const comp = new PNG({ width: 780, height: 1688 });
+  const actual = new PNG({ width: 390, height: 1600 });
+  comp.data.fill(255);
+  actual.data.fill(255);
+  // Five dark strokes on a 2x comp. The render replaces them with empty space.
+  for (let y = 1460; y < 1490; y++) for (let x = 540; x < 700; x++) {
+    if (x % 32 < 12) comp.data.fill(0, (y * 780 + x) * 4, (y * 780 + x) * 4 + 3);
+  }
+  for (let y = 0; y < 210; y++) for (let x = 0; x < 390; x++) {
+    if ((x + y) % 24 < 12) actual.data.fill(0, (y * 390 + x) * 4, (y * 390 + x) * 4 + 3);
+  }
+  write(root, 'target.png', PNG.sync.write(comp));
+  write(root, 'screen.png', PNG.sync.write(actual));
+  const args = ['review', 'screen.png', '--viewport', 'mobile', '--comp', 'target.png'];
+  const result = omd(root, ...args, '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.ok(report.differences.slice(0, 3).every((area: {region: string}) => area.region.startsWith('top-')));
+  const [lost, added] = report.structure;
+  assert.deepEqual([lost.direction, lost.path, lost.region], ['lost', 'target.png', 'bottom-right']);
+  assert.ok(lost.y <= 1460 && lost.y + lost.height >= 1490 && lost.x <= 540 && lost.x + lost.width >= 680);
+  assert.deepEqual([added.direction, added.path], ['added', 'screen.png']);
+  assert.ok(added.y + added.height < 240, 'do not stretch crop coordinates over the long source');
+  const text = omd(root, ...args);
+  assert.match(text.stdout, /lost edges in bottom-right of target.png[\s\S]*added edges[\s\S]*Appearance in top-/);
+});
+
+test('thin review detects changed shapes even when every tile has the same colour and contrast', t => {
+  const root = project(t);
+  for (const name of ['horizontal', 'vertical']) {
+    const image = new PNG({ width: 390, height: 844 });
+    image.data.fill(255);
+    // Inside each 11px tile, exchange three complete columns for three rows.
+    for (let y = 330; y < 407; y++) for (let x = 143; x < 242; x++) {
+      const local = (name === 'vertical' ? x : y) % 11;
+      const offset = (y * image.width + x) * 4;
+      if (local >= 4 && local <= 6) image.data.fill(0, offset, offset + 3);
+    }
+    write(root, name + '.png', PNG.sync.write(image));
+  }
+  const result = omd(root, 'review', 'horizontal.png', '--viewport', 'mobile', '--comp', 'vertical.png', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const { differences, structure, match } = JSON.parse(result.stdout);
+  assert.deepEqual(differences, []);
+  assert.deepEqual(structure.map((area: {direction: string}) => area.direction), ['lost', 'added']);
+  assert.ok(structure.every((area: {region: string}) => area.region === 'middle-centre'));
+  const sheet = PNG.sync.read(readFileSync(join(root, match)));
+  const heatColour = (x: number, y: number) => {
+    const at = ((12 + y) * sheet.width + 36 + 2 * 390 + x) * 4;
+    return [...sheet.data.subarray(at, at + 3)];
+  };
+  // Sample each stroke away from its crossings with the other orientation.
+  assert.deepEqual(heatColour(147, 342), [255, 96, 78]);
+  assert.deepEqual(heatColour(144, 345), [49, 224, 247]);
+});
+
+test('thin review retains appearance differences without reporting edge loss for recolouring or slight drift', t => {
+  const root = project(t);
+  for (const variant of ['comp', 'inverse', 'drift']) {
+    const image = new PNG({ width: 640, height: 360 });
+    const shift = variant === 'drift' ? 1 : 0;
+    for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+      const inside = x >= 340 + shift && x < 600 + shift && y > 240 + shift && y < 310 + shift;
+      const white = variant === 'inverse' ? inside : !inside;
+      const at = (y * image.width + x) * 4;
+      image.data.fill(white ? 255 : 0, at, at + 3);
+      image.data[at + 3] = 255;
+    }
+    write(root, variant + '.png', PNG.sync.write(image));
+  }
+  for (const name of ['inverse', 'drift']) {
+    const result = omd(root, 'review', name + '.png', '--viewport', 'frame', '--comp', 'comp.png', '--json');
+    assert.equal(result.status, 0, result.stderr);
+    const { structure, differences } = JSON.parse(result.stdout);
+    assert.deepEqual(structure, []);
+    assert.ok(differences.length);
+  }
+});
+
+test('thin review prioritizes a missing wide outline over a small patch of dense stripes', t => {
+  const root = project(t);
+  const image = new PNG({ width: 390, height: 844 });
+  image.data.fill(255);
+  write(root, 'plain.png', PNG.sync.write(image));
+  for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+    const stripes = y >= 18 && y < 63 && x >= 18 && x < 63 && x % 5 < 2;
+    const button = y >= 684 && y < 738 && x >= 180 && x < 369;
+    const offset = (y * image.width + x) * 4;
+    if (button || stripes) image.data.fill(0, offset, offset + 3);
+  }
+  write(root, 'design.png', PNG.sync.write(image));
+  const result = omd(root, 'review', 'plain.png', '--viewport', 'mobile', '--comp', 'design.png', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const { structure } = JSON.parse(result.stdout);
+  assert.deepEqual(structure.map((a: { region: string }) => a.region), ['bottom-right', 'top-left']);
+});
+
+test('review catches a repeated phone stack after modest spacing changes without matching irregular rows', t => {
+  const root = project(t);
+  for (const [name, gaps] of Object.entries({
+    repairs: [211, 339, 468], rehearsal: [214, 354, 496], unrelated: [211, 300, 495], rows: [211, 280, 349],
+  })) {
+    const image = new PNG({ width: 390, height: 844 });
+    image.data.fill(255);
+    // Include a header so these phone screens are not empty letterboxed frames.
+    image.data.fill(48, 0, 390 * 48 * 4);
+    for (const middle of gaps) for (let y = middle - 7; y < middle + 7; y++) {
+      for (let x = 10; x < 380; x++) {
+        const i = (y * image.width + x) * 4;
+        image.data.fill(40, i, i + 3);
+      }
+    }
+    write(root, name + '.png', PNG.sync.write(image));
+  }
+  const result = omd(root, 'review', 'repairs.png', 'rehearsal.png', 'unrelated.png', 'rows.png', '--viewport', 'mobile', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const notes = result.json().notes as string[];
+  assert.equal(notes.length, 1, notes.join('\n'));
+  assert.match(notes[0]!, /Similarly spaced mobile panels in repairs.png and rehearsal.png/);
+});
+
+test('review discounts shared empty space under a wide action without hiding repeated short layouts', t => {
+  const root = project(t);
+  for (const name of ['left', 'right', 'inverse']) {
+    const image = new PNG({ width: 390, height: 844 });
+    for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+      const row = Math.ceil((y + 1) * 15 / image.height) - 1;
+      const column = Math.ceil((x + 1) * 12 / image.width) - 1;
+      const content = row >= 2 && row < 4 && (name === 'right' ? column >= 7 : column < 6);
+      const button = row === 4 || row === 5;
+      const shade = y < 40 ? 33 : (x % 2 ? 0 : button ? 210 : content ? 110 : 0);
+      const offset = (y * image.width + x) * 4;
+      image.data.fill(name === 'inverse' ? 255 - shade : shade, offset, offset + 3);
+      image.data[offset + 3] = 255;
+    }
+    write(root, name + '.png', PNG.sync.write(image));
+  }
+  const result = omd(root, 'review', 'left.png', 'right.png', 'inverse.png', '--viewport', 'mobile', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.json().repeated, [['left.png', 'inverse.png']]);
+});
+
+test('thin shoot refuses a blank phone or missing asset without publishing half a capture pair', t => {
+  const root = project(t);
+  write(root, 'phone.html', `<!doctype html><meta name="viewport" content="width=device-width">
+    <style>@media(max-width:400px){main{display:none}}</style><main>Desktop only</main>`);
+  write(root, 'missing.html', '<h1>Notes</h1><img src="cover.png" alt="Cover">');
+  for (const [name, message] of [['phone', /blank-page.*mobile/], ['missing', /missing-asset.*cover.png/]] as const) {
+    const result = omd(root, 'shoot', name + '.html', '--out', 'out', '--name', name, '--json');
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, message);
+    for (const view of ['desktop', 'mobile']) assert.equal(existsSync(join(root, 'out', name + '-' + view + '.png')), false);
+  }
+});
+
+test('start and resume offer two working compositions specific to the kind of work', t => {
+  const plans = ['product', 'marketing', 'redesign'].map(kind => {
+    const root = project(t);
+    const start = omd(root, 'start', '--kind', kind, '--request', 'a project', '--json');
+    const plan = start.json().studies as { directions: string[]; handoff?: string; reach?: string };
+    assert.equal(!!plan.handoff, kind === 'marketing');
+    assert.equal(!!plan.reach, kind === 'product');
+    assert.equal(new Set(plan.directions).size, 2);
+    assert.deepEqual(omd(root, 'status', '--json').json().studies, plan);
+    const resumed = omd(root, 'status').stdout;
+    if (plan.handoff) assert.ok(resumed.includes(plan.handoff));
+    if (plan.reach) assert.ok(resumed.includes(plan.reach));
+    for (const direction of plan.directions) assert.ok(resumed.includes(direction));
+    return plan.directions;
+  });
+  assert.equal(new Set(plans.flat()).size, 6);
 });

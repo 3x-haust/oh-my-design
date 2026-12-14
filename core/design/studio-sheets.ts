@@ -108,8 +108,9 @@ export async function composeSheet(root: string, writer: ProjectWriteAdapter, na
     shots.push({ label, source: member, bytes: readFileSync(join(root, member)), ext: extname(member) });
   }
   const board = currentBoardImage(root);
+  // A whole-page capture taller than its frame shows its first screen at full width, not a sliver of the whole page.
   const width = viewport === 'mobile' ? 300 : 560;
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${SHEET_STYLE}.member img{width:${width}px;max-height:${viewport === 'mobile' ? 1000 : 760}px}`
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${SHEET_STYLE}.member img{width:${width}px;max-height:${viewport === 'mobile' ? 1000 : 760}px;object-fit:cover;object-position:top}`
     + '.member{width:' + width + 'px}.board img{width:760px}.board{width:760px}</style></head><body><main><div class="row">'
     + shots.map(shot => `<figure class="member"><img src="${dataUri(shot.bytes, shot.ext)}"><figcaption><b>${shot.label}</b>${escape(shot.source.split('/').pop() ?? shot.source)}</figcaption></figure>`).join('')
     + (board === null ? '' : `<figure class="board"><img src="${dataUri(readFileSync(join(root, board)), '.png')}"><figcaption>the reference board</figcaption></figure>`)

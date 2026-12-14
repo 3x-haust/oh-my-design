@@ -1,6 +1,11 @@
 import type { Box } from '../types.ts';
 export type FrequentActionContract = { selector: string; contract: { path: string; sha256: string; field: string } };
-export type IrExtractionOptions = { measurementDetails?: boolean; frequentAction?: FrequentActionContract };
+export type IrExtractionOptions = {
+  measurementDetails?: boolean;
+  frequentAction?: FrequentActionContract;
+  /** A bounded direct-text sample for the local thin check, excluding unrelated layout and paint metadata. */
+  koreanTextOnly?: boolean;
+};
 declare module '../types.ts' {
   interface RawNode {
     /** Computed visible border widths, CSS px, in top/right/bottom/left order. */

@@ -2,16 +2,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type ProjectWriteAdapter, requireProjectWriteAdapter } from '../runtime/project-write.ts';
 import { pathToFileURL } from 'node:url';
+import { checkExpectation, observe, perform, pointerMode } from './interaction.ts';
+
+export { checkExpectation } from './interaction.ts';
 
 export type Expectation =
-  | { type: 'visible' | 'hidden'; selector: string }
-  | { type: 'text'; selector: string; value: string }
+  | { type: 'visible' | 'hidden' | 'focused'; selector: string }
+  | { type: 'text' | 'exact-text'; selector: string; value: string }
   | { type: 'url'; value: string }
   | { type: 'attribute'; selector: string; name: string; value: string };
 export type Step = { action: 'click' | 'fill' | 'press'; selector?: string; value?: string; key?: string; expect?: Expectation[] };
 export interface ProbePlan {
   name: string;
   destructive: false;
+  pointer?: 'touch' | 'mouse';
   expectedTabOrder?: string[];
   steps: Step[];
 }
@@ -19,6 +23,7 @@ export interface ProbeWarning { id: 'PROBE-TAB-DISORDER' | 'PROBE-DEAD-CONTROL';
 export interface ProbeResult {
   name: string;
   target: string;
+  pointer?: 'touch' | 'mouse';
   viewport: { width: number; height: number };
   steps: Array<{
     action: 'click' | 'fill' | 'press';
@@ -57,9 +62,12 @@ export function validateProbePlan(input: unknown): ProbePlan {
   if (typeof raw['name'] !== 'string' || !raw['name'].trim() || raw['destructive'] !== false || !Array.isArray(raw['steps'])) {
     throw new Error('probe plan requires name, destructive:false, and steps[]');
   }
-  const planKeys = new Set(['name', 'destructive', 'expectedTabOrder', 'steps']);
+  const planKeys = new Set(['name', 'destructive', 'expectedTabOrder', 'pointer', 'steps']);
   if (Object.keys(raw).some((key) => !planKeys.has(key))) {
     throw new Error('probe refuses authenticated plans');
+  }
+  if (raw['pointer'] !== undefined && raw['pointer'] !== 'touch' && raw['pointer'] !== 'mouse') {
+    throw new Error('pointer must be touch or mouse');
   }
   const tabOrder = raw['expectedTabOrder'];
   if (tabOrder !== undefined && (!Array.isArray(tabOrder) || tabOrder.some((s) => typeof s !== 'string' || !s.trim()))) {
@@ -69,20 +77,21 @@ export function validateProbePlan(input: unknown): ProbePlan {
   return input as ProbePlan;
 }
 
-/** Validate one probe expectation (visible/hidden/text/url/attribute) with its closed field shape. */
+/** Validate one probe expectation (visible/hidden/focused/text/exact-text/url/attribute) with its closed field shape. */
 export function validateProbeExpectation(value: unknown): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('unsupported probe expectation');
   const exp = value as Record<string, unknown>;
   const type = exp['type'];
-  if (typeof type !== 'string' || !['visible', 'hidden', 'text', 'url', 'attribute'].includes(type)) {
+  if (typeof type !== 'string' || !['visible', 'hidden', 'focused', 'text', 'exact-text', 'url', 'attribute'].includes(type)) {
     throw new Error('unsupported probe expectation');
   }
   const allowed = type === 'url' ? ['type', 'value']
     : type === 'attribute' ? ['type', 'selector', 'name', 'value']
-      : type === 'text' ? ['type', 'selector', 'value'] : ['type', 'selector'];
+      : type === 'text' || type === 'exact-text' ? ['type', 'selector', 'value'] : ['type', 'selector'];
   if (Object.keys(exp).some((key) => !allowed.includes(key))) throw new Error('invalid probe expectation fields');
   if (type !== 'url' && (typeof exp['selector'] !== 'string' || !exp['selector'].trim())) throw new Error('expectation requires selector');
-  if (['text', 'url', 'attribute'].includes(type) && (typeof exp['value'] !== 'string' || (type !== 'attribute' && !exp['value']))) throw new Error('expectation requires value');
+  if (['text', 'exact-text', 'url', 'attribute'].includes(type) && (typeof exp['value'] !== 'string' || (type !== 'attribute' && !exp['value']))) throw new Error('expectation requires value');
+  if (type === 'exact-text' && !String(exp['value']).trim()) throw new Error('exact-text requires non-empty text');
   if (type === 'attribute' && (typeof exp['name'] !== 'string' || !exp['name'].trim())) throw new Error('attribute expectation requires name');
 }
 
@@ -117,21 +126,6 @@ export function readProbePlan(path: string): ProbePlan {
   return validateProbePlan(JSON.parse(readFileSync(path, 'utf8')) as unknown);
 }
 
-export async function checkExpectation(page: import('playwright').Page, exp: Expectation): Promise<boolean> {
-  if (exp.type === 'url') return page.url().includes(exp.value);
-  const el = page.locator(exp.selector).first();
-  if (exp.type === 'visible') return el.isVisible().catch(() => false);
-  if (exp.type === 'hidden') return el.isHidden().catch(() => false);
-  if (exp.type === 'text') return (await el.textContent().catch(() => null))?.includes(exp.value) ?? false;
-  if (exp.type === 'attribute') {
-    const actual = exp.name === 'value'
-      ? await el.inputValue().catch(() => null)
-      : await el.getAttribute(exp.name).catch(() => null);
-    return actual === exp.value;
-  }
-  return false;
-}
-
 export async function runProbe(target: string, plan: ProbePlan, viewport = { width: 390, height: 844 }): Promise<ProbeResult> {
   const validated = validateProbePlan(plan);
   const url = localUrl(target);
@@ -139,9 +133,12 @@ export async function runProbe(target: string, plan: ProbePlan, viewport = { wid
   // Always headless — OMD never opens a visible browser window in any situation.
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport });
+    const pointer = pointerMode(viewport.width, validated.pointer);
+    const touch = pointer === 'touch';
+    const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
+    page.setDefaultTimeout(3500);
     await page.goto(url, { waitUntil: 'networkidle' });
-    const result: ProbeResult = { name: validated.name, target: url, viewport: { ...viewport }, steps: [], warnings: [] };
+    const result: ProbeResult = { name: validated.name, target: url, viewport: { ...viewport }, pointer, steps: [], warnings: [] };
 
     if (validated.expectedTabOrder) {
       const actual: string[] = [];
@@ -155,7 +152,7 @@ export async function runProbe(target: string, plan: ProbePlan, viewport = { wid
           return { label, matches: el?.matches(expected) ?? false };
         }, validated.expectedTabOrder[i]!);
         actual.push(observed.label);
-        matches.push(observed.matches);
+        matches.push(observed.matches && await checkExpectation(page, { type: 'focused', selector: validated.expectedTabOrder[i]! }));
       }
       result.tabOrder = actual;
       if (matches.some((match) => !match)) {
@@ -164,20 +161,16 @@ export async function runProbe(target: string, plan: ProbePlan, viewport = { wid
     }
 
     for (const step of validated.steps) {
-      let actionOk = true;
-      try {
-        if (step.action === 'click') await page.locator(step.selector!).click();
-        else if (step.action === 'fill') await page.locator(step.selector!).fill(step.value!);
-        else if (step.selector) await page.locator(step.selector).press(step.key!);
-        else await page.keyboard.press(step.key!);
-      } catch { actionOk = false; }
-      const expectations: ProbeResult['steps'][number]['expectations'] = [];
-      for (const exp of step.expect ?? []) {
-        expectations.push({ ...exp, ok: await checkExpectation(page, exp) });
-      }
-      result.steps.push({ action: step.action, ...(step.selector ? { selector: step.selector } : {}), ...(step.key ? { key: step.key } : {}), ok: actionOk, expectations });
-      if (step.expect?.length && (!actionOk || expectations.some((expectation) => !expectation.ok))) {
-        result.warnings.push({ id: 'PROBE-DEAD-CONTROL', severity: 'warn', message: `${step.action} failed a declared expectation` });
+      const actionFailure = await perform(page, step, validated.steps[result.steps.length - 1], touch);
+      const expected = step.expect ?? [];
+      const checks = await observe(page, expected);
+      const expectations = expected.map((exp, i) => ({ ...exp, ok: checks[i]!.ok }));
+      const ok = !actionFailure && expectations.every(expectation => expectation.ok);
+      result.steps.push({ action: step.action, ...(step.selector ? { selector: step.selector } : {}), ...(step.key ? { key: step.key } : {}), ok, expectations });
+      if (!ok) {
+        const detail = checks.flatMap(check => check.reason ? [check.reason] : []);
+        const reason = actionFailure ?? (detail.join(', ') || 'unmet expectation');
+        result.warnings.push({ id: 'PROBE-DEAD-CONTROL', severity: 'warn', message: `step ${result.steps.length} (${step.action}): ${reason}` });
       }
     }
     return result;
@@ -189,7 +182,7 @@ export async function runProbe(target: string, plan: ProbePlan, viewport = { wid
 export function writeProbeResult(
   cwd: string,
   relativePath: string,
-  result: ProbeResult,
+  result: ProbeResult | import('./flow.ts').ProbeFlowResult,
   adapter: ProjectWriteAdapter,
 ): string {
   return requireProjectWriteAdapter(cwd, adapter)

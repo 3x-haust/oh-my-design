@@ -77,11 +77,15 @@ export interface RawNode {
   displayText?: boolean;
   /** Explicit data-omd-korean-wrap="character" contextual exception for display text. */
   koreanWrap?: 'character';
+  /** Box cutting through painted Korean text. Null means measured without unintended clipping. */
+  koreanClip?: string | null;
   /**
    * Direct-text graphemes grouped by their rendered line after document fonts are ready.
    * Descendant element text is measured on its own IR node, never folded into this geometry.
    */
   textLines?: Array<{
+    /** An element such as br separates this run from the preceding direct text. */
+    separated?: true;
     graphemes: Array<{ text: string; box: Box }>;
   }>;
 
